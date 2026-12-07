@@ -1,4 +1,6 @@
 {
+  // Repo tooling (release, distribution, baseline checks); never shipped or imported by src/.
+  "ignorePatterns": ["scripts/**"],
   // Virtual module provided by react-native-dotenv in example/babel.config.js.
   "ignoreDependencies": ["@env"]
 }
