@@ -146,6 +146,12 @@
     "react": ">=18.0.0",
     "react-native": ">=0.71.0"
   },
+  "resolutions": {
+    "tar@npm:^7.5.4": "^8.1.5",
+    "glob@npm:^13.0.6": "^14.0.8",
+    "minimatch@npm:^10.2.2": "^11.0.11",
+    "minimatch@npm:^10.2.6": "^11.0.11"
+  },
   "workspaces": [
     "example",
     "example-expo"
