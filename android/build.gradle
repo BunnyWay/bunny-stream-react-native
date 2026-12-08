@@ -95,7 +95,7 @@ dependencies {
   implementation "net.bunny:recording:${bunnyStreamSdkVersion}"
   // media3 is a runtime-scoped transitive dep of player; declare explicitly
   // so Player.Listener and PlaybackException are on the compile classpath.
-  // Must match the media3 version the native SDK ships (4.1.1 → 1.10.1):
+  // Must match the media3 version the native SDK ships (4.2.2 → 1.10.1):
   // mixed media3 versions break the player. Bump only together with the SDK.
   implementation "androidx.media3:media3-common:1.10.1"
   // media3-datasource exposes HttpDataSource.InvalidResponseCodeException —
@@ -123,7 +123,7 @@ dependencies {
   // savedstate provides ViewTreeSavedStateRegistryOwner (set/get) for the
   // ComposeView host — the SDK declares it as `runtime` scope (transitive).
   implementation "androidx.savedstate:savedstate:1.4.0"
-  // Same BOM as Bunny Stream Android SDK 4.1.0; newer ones need compileSdk 37.
+  // Same BOM as Bunny Stream Android SDK 4.2.2; newer ones need compileSdk 37.
   implementation platform("androidx.compose:compose-bom:2025.03.01")
   implementation "androidx.compose.runtime:runtime"
   implementation "androidx.compose.ui:ui"

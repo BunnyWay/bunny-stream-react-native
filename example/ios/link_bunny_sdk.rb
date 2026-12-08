@@ -26,7 +26,7 @@ end
 # The upstream fix (react-native commit 1cdf784, shipped in 0.88) routes object
 # creation through a `new_object` helper that probes `generate_uuid` forward
 # past any UUID already present in `objects_by_uuid`. We backport that helper
-# here so RN 0.86.2 works on Xcode 26. Remove this patch after upgrading to a
+# here so RN 0.86.3 works on Xcode 26. Remove this patch after upgrading to a
 # React Native version that includes commit 1cdf784.
 # TODO(iOS SDK): Remove this spm.rb patch after upgrading to React Native >= 0.88.
 spm_path = File.join(example_dir, "node_modules", "react-native", "scripts", "cocoapods", "spm.rb")

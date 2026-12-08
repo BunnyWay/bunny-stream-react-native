@@ -44,7 +44,7 @@ Bunny Stream is the React Native SDK for [bunny.net](https://bunny.net)'s video 
 
 ## Requirements
 
-- React Native with the **New Architecture** enabled (TurboModules and Fabric). The example app uses React Native 0.86.2.
+- React Native with the **New Architecture** enabled (TurboModules and Fabric). The example app uses React Native 0.86.3.
 - **Expo** (if used): SDK 52+ with a development build. Expo Go is not supported.
 - **iOS**: Xcode and CocoaPods; use the minimum iOS deployment target required by your React Native version (the native Bunny SDK requires iOS 15+). The CocoaPods setup must support React Native's `spm_dependency` helper.
 - **Android**: Android 8.0 (API 26)+, `compileSdk` 36+, JDK 17, Kotlin 2.2.20+, and core library desugaring.

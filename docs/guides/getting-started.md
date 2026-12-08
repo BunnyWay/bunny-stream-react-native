@@ -13,7 +13,7 @@ For generated native projects, follow the [Expo guide](expo.md) instead of the m
 - A Bunny Stream video library and its library ID. The API access key is optional — playback-only apps (public videos) do not need it; management, upload, and broadcast features do.
 - A physical device for validating camera capture, broadcasting, casting, and background behavior.
 
-The repository's React Native example uses React Native 0.86.2. The declared Expo minimum is
+The repository's React Native example uses React Native 0.86.3. The declared Expo minimum is
 not a guarantee that every older template meets the current native toolchain requirements.
 Check the generated native project when integrating into an existing app.
 
