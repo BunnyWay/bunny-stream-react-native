@@ -115,7 +115,7 @@
     "@commitlint/config-conventional": "^21.0.2",
     "@eslint/js": "^9.39.0",
     "@jest/globals": "^29.7.0",
-    "@react-native-community/cli": "20.1.0",
+    "@react-native-community/cli": "20.2.0",
     "@react-native/babel-preset": "0.86.3",
     "@react-native/jest-preset": "0.86.3",
     "@release-it/conventional-changelog": "^11.0.1",
