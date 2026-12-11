@@ -51,6 +51,10 @@ For earlier releases, see [GitHub Releases](https://github.com/BunnyWay/bunny-st
   developer-specific path.
 - Example app: reject combining `--build` with a custom `--apk` path so Android
   build-and-upload commands cannot distribute an older binary from that path.
+- `llms.txt` (the AI-agent cheat sheet shipped in the package) now documents
+  playback-only initialization with a blank access key and the VOD `onError`
+  `category`/`httpStatus` fields. It previously said that `initialize` requires
+  a non-empty key.
 
 ## [1.1.2] - 2026-11-26
 

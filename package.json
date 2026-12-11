@@ -33,7 +33,6 @@
     "native-sdk-baselines.json",
     "CHANGELOG.md",
     "llms.txt",
-    "docs/CAPABILITIES.md",
     "!ios/build",
     "!android/build",
     "!android/gradle",

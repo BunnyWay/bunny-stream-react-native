@@ -4,7 +4,7 @@ Thanks for helping improve Bunny Stream React Native. This package is a React Na
 
 ## Current Stage
 
-The package has a 0.x release and is under active development. The TypeScript API, Android and iOS native bridges, and example apps already exist, but the public API surface and module structure can still change between releases. Please keep this in mind when opening issues or pull requests.
+The package is published on npm as a stable 1.x release and follows [Semantic Versioning](https://semver.org/). It is under active development: new capabilities from the native SDKs are still being exposed, but breaking changes to the public API require a major release. See [API and Compatibility](#api-and-compatibility) before changing anything consumers depend on.
 
 ## Good First Contributions
 
@@ -296,9 +296,9 @@ Pull requests should include:
 
 ## API and Compatibility
 
-This repository will publish a package used by external applications. Please be careful with:
+This repository publishes a package used by external applications. Please be careful with:
 
-- Public API renames or removals, once an initial API is released
+- Public API renames or removals
 - Behavior changes in upload, playback, authentication, or camera flows
 - Minimum React Native / iOS / Android version changes
 - Dependency version upgrades

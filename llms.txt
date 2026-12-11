@@ -17,7 +17,7 @@ The public API is fully typed — every signature below ships in the package's `
 - **iOS**: 15+, CocoaPods with `spm_dependency` support; consumers must embed `GoogleInteractiveMediaAds.framework` (Expo plugin does this; bare RN needs the Run Script phase from `plugin/src/ios.ts`).
 - **Android**: API 26+, `compileSdk` 36+, Kotlin 2.2.20+, core library desugaring, `android.permission.INTERNET`.
 - **Expo**: SDK 52+ development build. Expo Go and web are unsupported.
-- A Bunny Stream video library with its library ID and API access key.
+- A Bunny Stream video library and its library ID. The API access key is optional: playback-only apps (public videos and live streams) do not need it; management, uploads, and broadcasting do.
 - A physical device for camera recording/broadcasting.
 
 ## Quick Start
@@ -43,6 +43,7 @@ dependencies { coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.5" 
 import { initialize } from '@bunny.net/stream-react-native';
 
 initialize('your-library-api-key', 12345); // accessKey, libraryId — call before any player/API use
+initialize('', 12345);                      // playback-only: no key needed for public videos/live
 ```
 
 ### Play a video
@@ -62,7 +63,9 @@ Read these before writing code — each is a common failure mode:
 
 ### 1. `initialize` first
 
-`initialize(accessKey, libraryId)` validates inputs (non-empty key, positive integer libraryId) and throws synchronously on bad input. Everything else — players, `BunnyStreamApi`, uploads — fails without it.
+`initialize(accessKey, libraryId)` throws synchronously only when `libraryId` is not a positive integer. `accessKey` accepts `string | null | undefined`; a blank value selects **playback-only mode** — public videos and live streams play, while `BunnyStreamApi`, `BunnyStreamUpload`, and `BunnyStreamBroadcaster` report not-initialized errors until a real key is provided. Players resolve `libraryId` from the initialized library, so call `initialize` before mounting anything.
+
+Do not pass a playback/embed token as the access key: tokens authorize viewing, not the management API. A key shipped in an app can be extracted — keep management operations and token signing on your backend where possible.
 
 ### 2. `BunnyResult` — API calls never reject
 
@@ -136,7 +139,7 @@ interface BunnyStreamPlayerProps extends ViewProps {
   onReady?: (e) => void;                    // { videoId, durationMs }
   onPlaybackStateChange?: (e) => void;      // { state, positionMs }
   onProgress?: (e) => void;                 // { positionMs, durationMs, progress } ~4×/s
-  onError?: (e) => void;                    // { code, message, nativeCode? } — also JS config errors
+  onError?: (e) => void;                    // { code, message, nativeCode?, category?, httpStatus? } — also JS config errors
   onBuffering?: (e) => void;                // { isBuffering }
   onPlay / onPause / onEnd?: (e) => void;   // { positionMs, durationMs }
   onVolumeChange?: (e) => void;             // { volume, isMuted }
@@ -156,6 +159,14 @@ interface BunnyStreamPlayerProps extends ViewProps {
 ```
 
 `onError` reports native VOD errors **and** JS configuration errors (`MISSING_LIBRARY_ID`, `INVALID_LIBRARY_ID`) for both source types — without it, config errors throw. Live errors use `onLiveError`.
+
+VOD errors carry an optional cross-platform `category` (`PlayerErrorCategory`):
+
+- `'unavailable'` — terminal refusal: CDN HTTP 403 (geo-blocking, referrer protection and token auth are deliberately not told apart), a DNS-sinkholed CDN host, or an Android `/play`/settings response with 401/403/404/410. Show "not available"; never auto-retry the unchanged request.
+- `'network'` — connectivity lost; retrying after it returns can help.
+- `'unknown'` — anything else, including decoder and DRM errors; does not imply retryability.
+
+`httpStatus` is present only when Android reports a real HTTP status (absent on iOS and for DNS-only failures). JS configuration errors can omit both fields. These fields are separate from the API's `BunnyError`.
 
 **Imperative ref (`BunnyVodPlayerRef`)** — VOD only; commands issued before `ready` are queued natively, ignored on live sources:
 
@@ -177,10 +188,13 @@ ref.current?.setVideoQuality({ maxHeight: 720 }); // Android only; 'auto' clears
 Aggregates all player events into React state. Spread `eventHandlers` onto the component and attach `ref`.
 
 ```tsx
-const player = useBunnyStreamPlayer({ onError: (e) => log(e.message) });
+const player = useBunnyStreamPlayer(
+  { onError: (e) => log(e.category, e.message) },
+  sourceIdentityKey(source), // resets state/progress (incl. a stale error) when the source changes
+);
 // player.ref          → <BunnyStreamPlayer ref={player.ref} />
 // player.state        → low-frequency: playbackState, isPlaying, isBuffering,
-//                       isLoading, durationMs, error, volume, isMuted,
+//                       isLoading, durationMs, error (PlayerErrorEvent), volume, isMuted,
 //                       playbackRate, videoId, videoSize, liveState, liveError
 // player.progress     → high-frequency ~4×/s: { positionMs, durationMs, progress }
 // player.controls     → stable BunnyVodPlayerRef proxy (play, seekTo, ...)
@@ -267,7 +281,7 @@ const ref = useRef<BunnyStreamBroadcasterRef>(null);
 
 <BunnyStreamBroadcaster
   ref={ref}
-  accessKey="library-api-key"
+  accessKey="library-api-key"                       // required — a real API key, not playback-only
   source={{ type: 'live', libraryId, streamId }}   // or { type: 'new', libraryId } → records+uploads VOD
   quality={{ resolution: 'hd720', frameRate: 30, videoBitrate: 2_500_000 }} // iOS only
   cameraPosition="back"                             // 'front' | 'back'
@@ -344,6 +358,16 @@ type BroadcastSource =
   | { type: 'new'; libraryId: number }
   | { type: 'live'; libraryId: number; streamId: string; ingestEndpoint?: string };
 
+type PlayerErrorCategory = 'unavailable' | 'network' | 'unknown';
+
+type PlayerErrorEvent = {
+  code: string;           // native code, or MISSING_LIBRARY_ID / INVALID_LIBRARY_ID
+  message: string;
+  nativeCode?: string;    // e.g. media3 error code on Android
+  category?: PlayerErrorCategory;
+  httpStatus?: number;    // Android only, when a real HTTP status exists
+};
+
 type LiveStateChangeEvent = {
   state: 'loading' | 'offline' | 'countdown' | 'trailer' | 'live' | 'vod';
   isLive: boolean;               // true only for 'live'
@@ -363,10 +387,16 @@ type VideoQualityPreference =
 <BunnyStreamPlayer
   source={{ type: 'vod', videoId }}
   onError={(e) => {
-    if (e.nativeEvent.code === 'MISSING_LIBRARY_ID') {
-      // config bug — fix initialize(), don't retry
+    const { code, category, message } = e.nativeEvent;
+    if (code === 'MISSING_LIBRARY_ID' || code === 'INVALID_LIBRARY_ID') {
+      // config bug — fix initialize() or source.libraryId, don't retry
+    } else if (category === 'unavailable') {
+      showUnavailable();   // geo-blocked, token/referrer refused, deleted — no auto-retry
+    } else if (category === 'network') {
+      showRetry();         // retry once connectivity returns
+    } else {
+      console.warn(code, message);
     }
-    console.warn(e.nativeEvent.code, e.nativeEvent.message);
   }}
 />
 ```
@@ -435,6 +465,8 @@ The plugin configures permissions, desugaring, Kotlin version, PiP, framework em
 ## Common Mistakes
 
 - try/catch around API calls → use `result.ok` (`BunnyResult` never rejects).
+- Auto-retrying a VOD error with `category: 'unavailable'` → it is terminal; show "not available" instead of a spinner.
+- Passing a playback token as `initialize`'s `accessKey`, or expecting management/upload/broadcast to work in playback-only mode (blank key).
 - `startUpload` without `mode: 'tus'` → non-resumable upload.
 - Two mounted players → native singleton conflict.
 - Expecting uploads to resume after connectivity returns → call `continueUpload()`.
