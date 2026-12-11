@@ -33,7 +33,6 @@
     "native-sdk-baselines.json",
     "CHANGELOG.md",
     "llms.txt",
-    "docs/CAPABILITIES.md",
     "!ios/build",
     "!android/build",
     "!android/gradle",
@@ -61,6 +60,7 @@
     "test:distribution": "node --test scripts/distribute-android.test.mjs scripts/bump-android-version-code.test.mjs",
     "test:fastlane": "ruby scripts/fastlane-distribution.test.rb",
     "test:ios-errors": "bash scripts/test-ios-playback-errors.sh",
+    "test:android": "cd example/android && ./gradlew :bunny.net_stream-react-native:testDebugUnitTest --console=plain",
     "publish": "node scripts/publish.mjs",
     "release": "release-it --only-version",
     "release:notes": "node scripts/release-changelog.mjs unreleased",
@@ -115,10 +115,10 @@
     "@commitlint/config-conventional": "^21.0.2",
     "@eslint/js": "^9.39.0",
     "@jest/globals": "^29.7.0",
-    "@react-native-community/cli": "20.1.0",
+    "@react-native-community/cli": "20.2.0",
     "@react-native/babel-preset": "0.86.3",
     "@react-native/jest-preset": "0.86.3",
-    "@release-it/conventional-changelog": "^11.0.1",
+    "@release-it/conventional-changelog": "^12.0.2",
     "@testing-library/react-native": "^14.0.1",
     "@types/react": "^19.2.0",
     "commitlint": "^21.0.2",
@@ -135,7 +135,7 @@
     "react": "19.2.3",
     "react-native": "0.86.3",
     "react-native-builder-bob": "^0.43.2",
-    "release-it": "^20.2.0",
+    "release-it": "^21.2.0",
     "test-renderer": "1.2",
     "turbo": "^2.9.16",
     "typescript": "^5.9.3",
@@ -147,7 +147,10 @@
     "react-native": ">=0.71.0"
   },
   "resolutions": {
-    "undici@npm:7.28.0": "7.30.2"
+    "tar@npm:^7.5.4": "^8.1.5",
+    "glob@npm:^13.0.6": "^14.0.8",
+    "minimatch@npm:^10.2.2": "^11.0.11",
+    "minimatch@npm:^10.2.6": "^11.0.11"
   },
   "workspaces": [
     "example",

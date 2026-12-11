@@ -116,3 +116,6 @@ application_default_credentials.json
 .env.*
 !.env.example
 !/example/.env.release
+
+# Personal Claude Code settings
+.claude/settings.local.json

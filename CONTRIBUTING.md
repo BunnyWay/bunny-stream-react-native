@@ -4,7 +4,7 @@ Thanks for helping improve Bunny Stream React Native. This package is a React Na
 
 ## Current Stage
 
-The package has a 0.x release and is under active development. The TypeScript API, Android and iOS native bridges, and example apps already exist, but the public API surface and module structure can still change between releases. Please keep this in mind when opening issues or pull requests.
+The package is published on npm as a stable 1.x release and follows [Semantic Versioning](https://semver.org/). It is under active development: new capabilities from the native SDKs are still being exposed, but breaking changes to the public API require a major release. See [API and Compatibility](#api-and-compatibility) before changing anything consumers depend on.
 
 ## Good First Contributions
 
@@ -296,14 +296,41 @@ Pull requests should include:
 
 ## API and Compatibility
 
-This repository will publish a package used by external applications. Please be careful with:
+This repository publishes a package used by external applications. Please be careful with:
 
-- Public API renames or removals, once an initial API is released
+- Public API renames or removals
 - Behavior changes in upload, playback, authentication, or camera flows
 - Minimum React Native / iOS / Android version changes
 - Dependency version upgrades
 
 If a change may be breaking, call it out clearly in the PR description.
+
+### Compatibility policy
+
+The package declares what consumers may install; CI and the example apps verify
+only specific versions. Keep both columns current when upgrading:
+
+| Area | Declared contract (source) | Verified by this repository |
+| --- | --- | --- |
+| React Native | `peerDependencies.react-native` `>=0.71.0`, New Architecture only | 0.86.3 (`example/`, `example-expo/`, CI) |
+| React | `peerDependencies.react` `>=18.0.0` | 19.2.3 |
+| Expo | optional `peerDependencies.expo` `>=52.0.0`; `@expo/config-plugins` `>=9.0.0 <60.0.0` | SDK 57 (`example-expo/`) |
+| iOS | podspec `min_ios_version_supported` from the host's React Native; Bunny iOS SDK requires iOS 15+ | iOS 15.1 deployment target, simulator build in CI |
+| Android | `minSdk` 26, `compileSdk` 36, Kotlin 2.2.20+, JDK 17 (`android/build.gradle`, `android/gradle.properties`) | Library compilation and JUnit tests in CI |
+| Native SDKs | `native-sdk-baselines.json` | The pinned versions only |
+
+Versions below the verified column are allowed by the declared ranges but are
+not tested; the declared React Native minimum predates the New Architecture
+APIs the bridge uses. Treat these ranges as a contract:
+
+- Change a declared range, a platform minimum, or the native SDK pin only on
+  purpose, in its own change, with the README requirements, `llms.txt`, and this
+  table updated together. Never change them as a side effect of other work.
+- Raising a minimum breaks apps on the old version: record it as a breaking
+  change in `CHANGELOG.md` with migration steps and choose the release type
+  accordingly.
+- Widening a range (for example, a new Expo SDK) requires verifying it first:
+  build and run the example that covers it.
 
 ## Releasing
 
@@ -394,6 +421,63 @@ When using AI:
 - Prefer small, reviewable changes over large generated rewrites.
 - Mention substantial AI assistance in the PR description when it materially shaped the implementation.
 - Make sure generated code follows the existing style and architecture.
+
+### Agent instructions
+
+Coding agents read [`AGENTS.md`](AGENTS.md) (Claude Code through the
+`CLAUDE.md` symlink next to it). The root file covers the repository and the
+library; [`example/AGENTS.md`](example/AGENTS.md) and
+[`example-expo/AGENTS.md`](example-expo/AGENTS.md) add rules for the example
+apps and load when an agent works in those folders. The shared
+[`.claude/settings.json`](.claude/settings.json) blocks reading local `.env`
+files and signing keys and allows the read-only verification commands; put
+personal permissions in `.claude/settings.local.json`, which Git ignores.
+
+### Simulator and emulator control (agemu)
+
+The repository registers the
+[agemu](https://github.com/piotr-graczyk-dev/agentic-emulator) MCP server, so
+agents can install the example apps on an iOS Simulator or Android emulator,
+read the screen, tap through flows and collect logs and crashes:
+[`.mcp.json`](.mcp.json) for Claude Code (approve the `agemu` server once when
+Claude Code asks) and [`.codex/config.toml`](.codex/config.toml) for Codex
+(loaded when the project is trusted). agemu runs through `npx`; there is
+nothing to install in the repository. Check your machine once:
+
+```bash
+npx -y agentic-emulator@0.2.2 doctor
+```
+
+iOS needs an Apple Silicon Mac with Xcode and a Simulator runtime; Android
+needs the Android SDK, Java 17+ and the
+`system-images;android-37.1;google_apis_playstore_ps16k;arm64-v8a` image
+(`doctor` prints the install commands). The first Android device takes 7–8
+minutes to prepare its baseline; later boots and resets take seconds. agemu
+only touches devices named `agemu-*`.
+
+The version is pinned in both files; Dependabot does not track it. To upgrade,
+change `agentic-emulator@<version>` in `.mcp.json`, `.codex/config.toml` and
+the command above together. To try agemu in other projects as well, add it at
+user scope instead (`claude mcp add --scope user ...`).
+
+### Project skills
+
+| Skill | Use it to |
+| --- | --- |
+| [`bunny-native-change`](.agents/skills/bunny-native-change/SKILL.md) | Add or change a prop, event, command or TurboModule method across specs, iOS, Android, the TypeScript API, tests and docs. |
+| [`bunny-api-review`](.agents/skills/bunny-api-review/SKILL.md) | Review a change for public API, behavior, platform-requirement and package compatibility. |
+| [`bunny-docs`](.agents/skills/bunny-docs/SKILL.md) | Update JSDoc, guides, README, `llms.txt` and the `[Unreleased]` changelog entry, or audit the docs against the code. |
+| [`bunny-expo-plugin`](.agents/skills/bunny-expo-plugin/SKILL.md) | Change or debug the Expo config plugin and verify it through `example-expo` prebuilds. |
+| [`bunny-example-app`](.agents/skills/bunny-example-app/SKILL.md) | Add or change demos in the example apps, or verify a library change in them. |
+| [`deps-audit`](.agents/skills/deps-audit/SKILL.md) | Report security advisories, outdated core libraries, workspace drift, stale resolutions and native SDK baselines. Read-only. |
+| [`deps-upgrade`](.agents/skills/deps-upgrade/SKILL.md) | Upgrade one coupled group: React Native, Expo SDK, Bunny native SDKs, toolchains, security fixes or tooling. |
+| [`pr-description`](.agents/skills/pr-description/SKILL.md) | Draft an English Conventional Commit title and PR description from the current branch and the PR template. |
+
+In Claude Code, invoke a skill with `/`, e.g. `/deps-audit` or
+`/pr-description main --run-checks`; in Codex, mention it with `$`, e.g.
+`$deps-audit`. Agents also pick a skill on their own when the task matches its
+description. Edit workflow instructions in `.agents/skills`; the
+`.claude/skills` entries only point to those files.
 
 ## Reporting Bugs
 

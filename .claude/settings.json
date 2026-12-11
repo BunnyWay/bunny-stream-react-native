@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(yarn typecheck)",
+      "Bash(yarn lint)",
+      "Bash(yarn test)",
+      "Bash(yarn test *)",
+      "Bash(yarn test:release)",
+      "Bash(yarn test:package)",
+      "Bash(yarn release:notes)",
+      "Bash(yarn native-baselines:check)",
+      "Bash(yarn plugin:build)",
+      "Bash(yarn example:typecheck)",
+      "Bash(yarn example:expo typecheck)",
+      "Bash(yarn npm audit *)",
+      "Bash(yarn why *)",
+      "Bash(yarn info *)",
+      "Bash(yarn npm info *)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/*.p8)",
+      "Read(**/*.p12)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)"
+    ]
+  }
+}

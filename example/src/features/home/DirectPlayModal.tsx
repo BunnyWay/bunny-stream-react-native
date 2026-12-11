@@ -6,7 +6,7 @@ import { loadLibraryConfig } from '../../storage/settings';
 import { colors } from '../../theme/colors';
 import { styles } from '../../theme/styles';
 
-export type DirectPlayModalProps = {
+type DirectPlayModalProps = {
   visible: boolean;
   onClose: () => void;
   onPlay: (id: string, libraryId: number) => void;

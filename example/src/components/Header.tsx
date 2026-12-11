@@ -2,7 +2,6 @@ import * as React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import bunnyIconWhite from '../assets/bunny_icon_white.png';
-import { colors } from '../theme/colors';
 import { styles } from '../theme/styles';
 
 type HeaderProps = {
@@ -51,6 +50,3 @@ const headerStyles = StyleSheet.create({
     resizeMode: 'contain',
   },
 });
-
-// Re-export colors for convenience in screens
-export { colors };
