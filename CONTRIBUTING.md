@@ -395,6 +395,36 @@ When using AI:
 - Mention substantial AI assistance in the PR description when it materially shaped the implementation.
 - Make sure generated code follows the existing style and architecture.
 
+### Agent instructions
+
+Coding agents read [`AGENTS.md`](AGENTS.md) (Claude Code through the
+`CLAUDE.md` symlink next to it). The root file covers the repository and the
+library; [`example/AGENTS.md`](example/AGENTS.md) and
+[`example-expo/AGENTS.md`](example-expo/AGENTS.md) add rules for the example
+apps and load when an agent works in those folders. The shared
+[`.claude/settings.json`](.claude/settings.json) blocks reading local `.env`
+files and signing keys and allows the read-only verification commands; put
+personal permissions in `.claude/settings.local.json`, which Git ignores.
+
+### Project skills
+
+| Skill | Use it to |
+| --- | --- |
+| [`bunny-native-change`](.agents/skills/bunny-native-change/SKILL.md) | Add or change a prop, event, command or TurboModule method across specs, iOS, Android, the TypeScript API, tests and docs. |
+| [`bunny-api-review`](.agents/skills/bunny-api-review/SKILL.md) | Review a change for public API, behavior, platform-requirement and package compatibility. |
+| [`bunny-docs`](.agents/skills/bunny-docs/SKILL.md) | Update JSDoc, guides, README, `llms.txt` and the `[Unreleased]` changelog entry, or audit the docs against the code. |
+| [`bunny-expo-plugin`](.agents/skills/bunny-expo-plugin/SKILL.md) | Change or debug the Expo config plugin and verify it through `example-expo` prebuilds. |
+| [`bunny-example-app`](.agents/skills/bunny-example-app/SKILL.md) | Add or change demos in the example apps, or verify a library change in them. |
+| [`deps-audit`](.agents/skills/deps-audit/SKILL.md) | Report security advisories, outdated core libraries, workspace drift, stale resolutions and native SDK baselines. Read-only. |
+| [`deps-upgrade`](.agents/skills/deps-upgrade/SKILL.md) | Upgrade one coupled group: React Native, Expo SDK, Bunny native SDKs, toolchains, security fixes or tooling. |
+| [`pr-description`](.agents/skills/pr-description/SKILL.md) | Draft an English Conventional Commit title and PR description from the current branch and the PR template. |
+
+In Claude Code, invoke a skill with `/`, e.g. `/deps-audit` or
+`/pr-description main --run-checks`; in Codex, mention it with `$`, e.g.
+`$deps-audit`. Agents also pick a skill on their own when the task matches its
+description. Edit workflow instructions in `.agents/skills`; the
+`.claude/skills` entries only point to those files.
+
 ## Reporting Bugs
 
 Please use the bug report template and include:
