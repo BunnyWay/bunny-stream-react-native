@@ -61,8 +61,16 @@ emulators alone.
    then `agemu boot agemu-iphone` (Android: `--platform android --name pixel`,
    `agemu boot agemu-pixel`; the first Android boot prepares a baseline for
    7–8 minutes while `devices` reports `preparing`).
-2. Debug builds load JS from Metro: keep `yarn example:start` running.
-3. Install and launch the app. The iOS debug build of `example/` is
+2. Debug builds load JS from Metro: keep `yarn example:start` running. Check
+   first that port 8081 is not serving another project's Metro
+   (`lsof -iTCP:8081 -sTCP:LISTEN`); if it is, start this one with
+   `yarn example:start --port 8082`. On Android, map the app's port to Metro
+   on the agemu emulator only (it is listed by `adb devices` as
+   `emulator-5580` or similar):
+   `adb -s <serial> reverse tcp:8081 tcp:<metro port>`.
+3. Install and launch the app. The Android debug APK of `example/` is
+   `example/android/app/build/outputs/apk/debug/app-debug.apk` (built by
+   `yarn example:android`). The iOS debug build of `example/` is
    `ReactTestApp.app` under
    `~/Library/Developer/Xcode/DerivedData/BunnyStreamReactNativeExample-*/Build/Products/Debug-iphonesimulator/`
    (built by `yarn example:ios`). App IDs:
@@ -76,6 +84,25 @@ emulators alone.
    cards, e.g. `"Resume Settings, …"`, match with `tap --contains`), check
    `logs <app id> --since launch` and `crashes <app id>` after the flow, and
    `reset` before an unrelated check.
+
+With no library configured, the Home cards show "Not configured" and open
+Settings instead of their feature; that is the app's gate, not a failed tap.
+
+If an Android `boot` fails after 3 minutes with
+`mprotect failed: Permission denied` and `hvf is not enabled on this aarch64
+host` in `~/.agemu/android/<name>.log`, check
+`~/.android/avd/<name>.ini` before anything else: `avdmanager` writes
+`target=android-0` for the `android-37.1` image (API level with a minor
+version), and the emulator then runs without the hypervisor. Change it to
+`target=android-37.1` and boot again. The error message's hint about a
+sandboxed daemon is a separate cause; it applies only when the daemon was
+started from an agent's sandboxed shell (then ask the user to run
+`npx -y agentic-emulator@<version> daemon restart` in their own terminal).
+
+The `example/` debug APK also embeds a JS bundle (`assets/main.android.jsbundle`)
+and can start from it when Metro is unreachable. To test current JS, make
+sure `adb reverse` targets the agemu emulator's serial and that the app
+actually reloads from Metro, or rebuild the APK.
 
 agemu starts devices in a lean mode with system services an app under test
 usually does not need turned off. If playback, PiP or DRM behaves differently
