@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const PLAYBACK_SETTINGS_KEY = '@bunny_demo/playback_settings';
 
 /** Persisted playback preferences for the demo app. */
-export type PlaybackSettings = {
+type PlaybackSettings = {
   /** Whether VOD playback starts automatically when the player screen opens. */
   autoPlay: boolean;
 };

@@ -23,6 +23,9 @@ General rules:
   `yarn install --immutable` passes (CI uses it).
 - Read the release notes / changelog of each major or minor upgrade and record
   breaking changes that affect this repository.
+- Keep the [compatibility policy table](../../../CONTRIBUTING.md#compatibility-policy)
+  current: update its "verified" column after an upgrade, and change a
+  declared range or platform minimum only when the user approved that change.
 - Consumer-visible changes (raised minimum RN/Expo/iOS/Android/Kotlin versions,
   new native SDK, changed peer ranges, security fixes in shipped
   dependencies) need a `CHANGELOG.md` entry under `[Unreleased]`.

@@ -6,7 +6,25 @@ require "#{ws_dir}/node_modules/react-native-test-app/test_app.rb"
 
 workspace 'BunnyStreamReactNativeExample.xcworkspace'
 
-use_test_app! :hermes_enabled => true, :fabric_enabled => true
+# Some pods still declare old deployment targets for their resource-bundle
+# targets (e.g. 9.0, 13.0). Xcode 27 refuses anything below iOS 15, so raise
+# every Pods target to React Native's minimum. Changes to Pods.xcodeproj made
+# here persist; only the generated ReactTestApp.xcodeproj is overwritten.
+raise_pod_deployment_targets = lambda do |installer|
+  minimum = Gem::Version.new(min_ios_version_supported)
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+      next if current && Gem::Version.new(current) >= minimum
+
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = minimum.to_s
+    end
+  end
+end
+
+use_test_app! :hermes_enabled => true,
+              :fabric_enabled => true,
+              :post_install => raise_pod_deployment_targets
 
 # NOTE: After `pod install`, run `ruby ios/link_bunny_sdk.rb` to link the
 # BunnyStream iOS SDK (local SwiftPM package) and the Swift/ObjC++ bridge

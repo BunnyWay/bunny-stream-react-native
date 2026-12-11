@@ -60,6 +60,7 @@
     "test:distribution": "node --test scripts/distribute-android.test.mjs scripts/bump-android-version-code.test.mjs",
     "test:fastlane": "ruby scripts/fastlane-distribution.test.rb",
     "test:ios-errors": "bash scripts/test-ios-playback-errors.sh",
+    "test:android": "cd example/android && ./gradlew :bunny.net_stream-react-native:testDebugUnitTest --console=plain",
     "publish": "node scripts/publish.mjs",
     "release": "release-it --only-version",
     "release:notes": "node scripts/release-changelog.mjs unreleased",

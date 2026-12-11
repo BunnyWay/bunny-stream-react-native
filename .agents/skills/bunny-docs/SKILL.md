@@ -38,6 +38,10 @@ documents do not contradict each other:
   tools in consumer projects. Keep it a compact cheat sheet of canonical,
   correct snippets and pitfalls; it is stale if it contradicts the code
   (for example, about what `initialize` accepts).
+  `src/__tests__/llms.coverage.test.ts` requires every public runtime export,
+  `BunnyStreamApi`/`BunnyStreamUpload` method, ref command, hook result field
+  and component prop to be mentioned; it cannot detect wrong statements, so
+  still check each claim.
 - **docs/guides/** are task-oriented and use only public exports from
   `@bunny.net/stream-react-native`. They are not in the npm package (only
   `README.md`, `CHANGELOG.md` and `llms.txt` are); follow the existing

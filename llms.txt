@@ -207,7 +207,7 @@ const player = useBunnyStreamPlayer(
 
 ### `BunnyStreamApi` — library management
 
-All methods: `(libraryId, ...) => Promise<BunnyResult<T>>`, never reject.
+All REST methods: `(libraryId, ...) => Promise<BunnyResult<T>>`, never reject. The exceptions are synchronous helpers: `isInitialized()`, `generateEmbedToken()`, and `signPlaybackToken()`.
 
 ```ts
 import { BunnyStreamApi, fold, getOrNull } from '@bunny.net/stream-react-native';
@@ -220,6 +220,7 @@ updateVideo(libraryId, videoId, request)               // → BunnyResult<void>
 deleteVideo(libraryId, videoId)                        // → BunnyResult<void>
 fetchVideoPlayData(libraryId, videoId, ...)            // → BunnyResult<VideoPlayData>
 fetchVideoHeatmap(libraryId, videoId)                  // → BunnyResult<VideoHeatmap>
+fetchVideoHeatmapData(libraryId, videoId, token?, expires?) // → BunnyResult<VideoPlayData>; Android only (iOS: InvalidState)
 fetchVideoStatistics(libraryId, opts)                  // → BunnyResult<VideoStatistics>
 fetchVideoResolutions(libraryId, videoId)              // → BunnyResult<VideoResolutionsInfo>
 fetchVideoStorageSize(libraryId, videoId)              // → BunnyResult<VideoStorageSize>
@@ -244,9 +245,18 @@ setLiveStreamThumbnail / uploadLiveStreamThumbnail / listLiveStreamThumbnails / 
 
 // ── Player settings ──
 fetchPlayerSettings(libraryId, videoId)
+
+// ── Synchronous helpers (no BunnyResult) ──
+isInitialized()                                        // boolean — false → every call returns an InvalidState error
+generateEmbedToken(tokenAuthKey, videoId, expiresSec)  // string — SHA256_HEX(key + videoId + expires)
+signPlaybackToken(tokenAuthKey, videoId, ttlSeconds = 3600) // { token, expires } — both null when the key is blank
 ```
 
+`generateEmbedToken`/`signPlaybackToken` are **demo/debug helpers**: the token authentication key must never ship in a production app. Sign tokens on your backend and pass `{ token, expires }` in the player `source`.
+
 Status helpers: `VideoStatusEnum`, `videoStatusLabel`, `TRANSITIONAL_VIDEO_STATUSES`, `LiveStreamStatusEnum`, `liveStreamStatusLabel`.
+
+The raw codegen modules `NativeBunnyStreamApi`, `NativeBunnyStreamPlayer`, and `NativeBunnyStreamUpload` are also exported, but they are low-level: they skip the wrappers' validation, typing, and JS-side state (for example, `NativeBunnyStreamPlayer.initialize` bypasses the library-ID fallback). Use `initialize`, `BunnyStreamApi`, and `BunnyStreamUpload` instead.
 
 ### `BunnyStreamUpload` — resumable uploads
 
@@ -441,7 +451,7 @@ const cancel = () => uploadId.current && BunnyStreamUpload.cancelUpload(uploadId
 ### Secure playback (token auth)
 
 ```tsx
-// token + expires come from your backend's signed embed URL
+// token + expires come from your backend's signed embed URL (never sign with the token key in the app)
 <BunnyStreamPlayer source={{ type: 'vod', videoId, token, expires }} />
 ```
 

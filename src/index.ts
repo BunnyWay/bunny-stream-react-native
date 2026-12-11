@@ -13,8 +13,8 @@ export {
   isRunningOnTV,
   sourceIdentityKey,
   useBunnyStreamPlayer,
+  useResumePosition,
 } from './player';
-export { useResumePosition } from './player/hooks/useResumePosition';
 export type {
   BunnyStreamPlayerProps,
   BunnyStreamPlayerRef,

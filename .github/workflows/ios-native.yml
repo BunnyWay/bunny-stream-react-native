@@ -1,0 +1,102 @@
+name: iOS native build
+
+# Compiles the iOS bridge (ObjC++ codegen glue + Swift implementations) inside
+# the example app for the simulator. macOS runners are slow and expensive, so
+# this runs only when files that affect the iOS build change.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'ios/**'
+      - 'src/specs/**'
+      - '*.podspec'
+      - 'package.json'
+      - 'yarn.lock'
+      - 'native-sdk-baselines.json'
+      - 'example/ios/**'
+      - 'example/package.json'
+      - 'example/Gemfile'
+      - 'example/Gemfile.lock'
+      - '.github/workflows/ios-native.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'ios/**'
+      - 'src/specs/**'
+      - '*.podspec'
+      - 'package.json'
+      - 'yarn.lock'
+      - 'native-sdk-baselines.json'
+      - 'example/ios/**'
+      - 'example/package.json'
+      - 'example/Gemfile'
+      - 'example/Gemfile.lock'
+      - '.github/workflows/ios-native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios-example:
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+          working-directory: example
+
+      # `bundle exec` exports the bundle to the nested `ruby` and `pod`
+      # processes, so CocoaPods and xcodeproj use the versions in Gemfile.lock.
+      - name: Install pods and link the Bunny iOS SDK
+        working-directory: example
+        run: bundle exec yarn setup:ios
+
+      # Do not pass `-sdk iphonesimulator`: it forces SDKROOT on every target,
+      # including the SwiftPM build-tool plugin of the Bunny iOS SDK
+      # (swift-openapi-generator), which must build for macOS.
+      - name: Build example app for the simulator
+        working-directory: example
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace ios/BunnyStreamReactNativeExample.xcworkspace \
+            -scheme BunnyStreamExample \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || {
+              echo "::error::iOS build failed — errors and last 200 lines of the log:"
+              grep -E "error:" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -50
+              tail -n 200 "$RUNNER_TEMP/xcodebuild.log"
+              exit 1
+            }
+          tail -n 20 "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-build-log-${{ github.run_id }}
+          path: ${{ runner.temp }}/xcodebuild.log
+          retention-days: 14
+          if-no-files-found: ignore

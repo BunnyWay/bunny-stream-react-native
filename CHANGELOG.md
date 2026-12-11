@@ -45,6 +45,8 @@ For earlier releases, see [GitHub Releases](https://github.com/BunnyWay/bunny-st
 
 ### Fixed
 
+- Expo example: add `expo-system-ui` so `userInterfaceStyle: "automatic"` from
+  `app.json` takes effect on Android.
 - iOS example: select the Bunny App Store Connect team automatically and find
   external TestFlight testers through the app's beta groups.
 - Example app: resolve Node from the iOS build environment instead of a
@@ -54,7 +56,12 @@ For earlier releases, see [GitHub Releases](https://github.com/BunnyWay/bunny-st
 - `llms.txt` (the AI-agent cheat sheet shipped in the package) now documents
   playback-only initialization with a blank access key and the VOD `onError`
   `category`/`httpStatus` fields. It previously said that `initialize` requires
-  a non-empty key.
+  a non-empty key. It also lists `BunnyStreamApi.isInitialized`,
+  `fetchVideoHeatmapData` (Android only), and the demo-only token helpers
+  `generateEmbedToken`/`signPlaybackToken`, and recommends the wrappers over
+  the raw `Native*` module exports.
+- iOS example: build with Xcode 27 by raising pod targets that declare
+  deployment targets below React Native's iOS minimum.
 
 ## [1.1.2] - 2026-11-26
 

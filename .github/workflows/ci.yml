@@ -50,6 +50,51 @@ jobs:
       - name: Test Android distribution scripts
         run: yarn test:distribution
 
+  android-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Install JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Accept Android SDK licenses
+        run: |
+          /bin/bash -c "yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null"
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/wrapper
+            ~/.gradle/caches
+          key: ${{ runner.os }}-gradle-${{ hashFiles('example/android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle', 'native-sdk-baselines.json') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      # Compiles the Kotlin bridge (including codegen) and runs the JUnit tests
+      # in android/src/test without building the example app's C++ code.
+      - name: Compile and unit-test the Android bridge
+        run: yarn test:android
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-unit-test-reports-${{ github.run_id }}
+          path: android/build/reports/tests/
+          retention-days: 14
+          if-no-files-found: ignore
+
   ios-error-classification:
     runs-on: macos-latest
 

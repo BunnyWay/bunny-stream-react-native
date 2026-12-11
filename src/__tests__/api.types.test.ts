@@ -1,35 +1,10 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import type { BunnyError, BunnyResult } from '../api/result/BunnyResult';
 
-// `api/types.ts` re-exports `BunnyStreamUpload`, which imports the native
-// TurboModule. Mock it so the test can import the type-only barrel without
-// requiring the native binary.
-jest.mock('../specs/NativeBunnyStreamUpload', () => {
-  const upload = {
-    startUpload: jest.fn(),
-    continueUpload: jest.fn(),
-    pauseUpload: jest.fn(),
-    resumeUpload: jest.fn(),
-    cancelUpload: jest.fn(),
-    getUploadState: jest.fn(),
-    addListener: jest.fn(),
-    removeListeners: jest.fn(),
-  };
-  return { __esModule: true, default: upload };
-});
+import { describe, expect, it } from '@jest/globals';
 
-import {
-  LiveStreamStatusEnum,
-  TRANSITIONAL_VIDEO_STATUSES,
-  VideoStatusEnum,
-  errorOrNull,
-  fold,
-  getOrNull,
-  liveStreamStatusLabel,
-  map,
-  videoStatusLabel,
-  type BunnyError,
-  type BunnyResult,
-} from '../api/types';
+import { LiveStreamStatusEnum, liveStreamStatusLabel } from '../api/models/liveStream';
+import { TRANSITIONAL_VIDEO_STATUSES, VideoStatusEnum, videoStatusLabel } from '../api/models/video';
+import { errorOrNull, fold, getOrNull, map } from '../api/result/resultHelpers';
 
 describe('BunnyResult helpers', () => {
   const ok: BunnyResult<number> = { ok: true, value: 42 };

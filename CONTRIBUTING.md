@@ -305,6 +305,33 @@ This repository publishes a package used by external applications. Please be car
 
 If a change may be breaking, call it out clearly in the PR description.
 
+### Compatibility policy
+
+The package declares what consumers may install; CI and the example apps verify
+only specific versions. Keep both columns current when upgrading:
+
+| Area | Declared contract (source) | Verified by this repository |
+| --- | --- | --- |
+| React Native | `peerDependencies.react-native` `>=0.71.0`, New Architecture only | 0.86.3 (`example/`, `example-expo/`, CI) |
+| React | `peerDependencies.react` `>=18.0.0` | 19.2.3 |
+| Expo | optional `peerDependencies.expo` `>=52.0.0`; `@expo/config-plugins` `>=9.0.0 <60.0.0` | SDK 57 (`example-expo/`) |
+| iOS | podspec `min_ios_version_supported` from the host's React Native; Bunny iOS SDK requires iOS 15+ | iOS 15.1 deployment target, simulator build in CI |
+| Android | `minSdk` 26, `compileSdk` 36, Kotlin 2.2.20+, JDK 17 (`android/build.gradle`, `android/gradle.properties`) | Library compilation and JUnit tests in CI |
+| Native SDKs | `native-sdk-baselines.json` | The pinned versions only |
+
+Versions below the verified column are allowed by the declared ranges but are
+not tested; the declared React Native minimum predates the New Architecture
+APIs the bridge uses. Treat these ranges as a contract:
+
+- Change a declared range, a platform minimum, or the native SDK pin only on
+  purpose, in its own change, with the README requirements, `llms.txt`, and this
+  table updated together. Never change them as a side effect of other work.
+- Raising a minimum breaks apps on the old version: record it as a breaking
+  change in `CHANGELOG.md` with migration steps and choose the release type
+  accordingly.
+- Widening a range (for example, a new Expo SDK) requires verifying it first:
+  build and run the example that covers it.
+
 ## Releasing
 
 ### Changelog
@@ -405,6 +432,33 @@ apps and load when an agent works in those folders. The shared
 [`.claude/settings.json`](.claude/settings.json) blocks reading local `.env`
 files and signing keys and allows the read-only verification commands; put
 personal permissions in `.claude/settings.local.json`, which Git ignores.
+
+### Simulator and emulator control (agemu)
+
+The repository registers the
+[agemu](https://github.com/piotr-graczyk-dev/agentic-emulator) MCP server, so
+agents can install the example apps on an iOS Simulator or Android emulator,
+read the screen, tap through flows and collect logs and crashes:
+[`.mcp.json`](.mcp.json) for Claude Code (approve the `agemu` server once when
+Claude Code asks) and [`.codex/config.toml`](.codex/config.toml) for Codex
+(loaded when the project is trusted). agemu runs through `npx`; there is
+nothing to install in the repository. Check your machine once:
+
+```bash
+npx -y agentic-emulator@0.2.2 doctor
+```
+
+iOS needs an Apple Silicon Mac with Xcode and a Simulator runtime; Android
+needs the Android SDK, Java 17+ and the
+`system-images;android-37.1;google_apis_playstore_ps16k;arm64-v8a` image
+(`doctor` prints the install commands). The first Android device takes 7–8
+minutes to prepare its baseline; later boots and resets take seconds. agemu
+only touches devices named `agemu-*`.
+
+The version is pinned in both files; Dependabot does not track it. To upgrade,
+change `agentic-emulator@<version>` in `.mcp.json`, `.codex/config.toml` and
+the command above together. To try agemu in other projects as well, add it at
+user scope instead (`claude mcp add --scope user ...`).
 
 ### Project skills
 

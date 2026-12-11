@@ -54,9 +54,12 @@ and *When changing things, remember*. Then decide:
   the spec modules with `jest.mock('../specs/...')`, and shared render helpers
   live in `helpers.tsx`. `codegen-contract.typecheck.ts` guards the
   spec/public-type surface; `public-api.test.ts` guards the export list —
-  update both deliberately.
+  update both deliberately. `llms.coverage.test.ts` fails until new exports,
+  methods, props and ref commands are mentioned in `llms.txt`.
 - Android logic that can run on the JVM (mappers, command queue, DRM policy,
-  error classification): JUnit tests in `android/src/test/`.
+  error classification): JUnit tests in `android/src/test/`. Run them with
+  `yarn test:android` (this also compiles the library's Kotlin; CI runs it on
+  every PR).
 - iOS playback error classification: `yarn test:ios-errors` (macOS only).
 - Runtime: build the example on **both** platforms (`yarn example:ios`,
   `yarn example:android`) and exercise the feature, ideally through a demo in

@@ -46,6 +46,44 @@ and [example-expo/AGENTS.md](../../../example-expo/AGENTS.md).
    say so and list what the user should check manually instead of claiming
    the flow works.
 
+### Drive a simulator or emulator with agemu
+
+The repository configures the [agemu](https://github.com/piotr-graczyk-dev/agentic-emulator)
+MCP server (`.mcp.json` for Claude Code, `.codex/config.toml` for Codex). Use
+its tools (`boot`, `install`, `launch`, `ui_tree`, `tap`, `screenshot`, `logs`,
+`crashes`, `reset`) to check a flow instead of asking the user to tap through
+it. Without MCP, the same commands run as
+`npx -y agentic-emulator@<version from .mcp.json> <command>`. agemu acts only
+on devices named `agemu-*` and leaves the developer's own simulators and
+emulators alone.
+
+1. Create a device once and boot it: `agemu create --platform ios --name iphone`,
+   then `agemu boot agemu-iphone` (Android: `--platform android --name pixel`,
+   `agemu boot agemu-pixel`; the first Android boot prepares a baseline for
+   7–8 minutes while `devices` reports `preparing`).
+2. Debug builds load JS from Metro: keep `yarn example:start` running.
+3. Install and launch the app. The iOS debug build of `example/` is
+   `ReactTestApp.app` under
+   `~/Library/Developer/Xcode/DerivedData/BunnyStreamReactNativeExample-*/Build/Products/Debug-iphonesimulator/`
+   (built by `yarn example:ios`). App IDs:
+
+   | App | iOS bundle ID | Android package |
+   | --- | --- | --- |
+   | `example/` | `net.bunny.StreamSDKRNDemo` | `net.bunny.stream.reactnative.example` |
+   | `example-expo/` | `net.bunny.StreamSDKRNExpoDemo` | `net.bunny.streamsdkrnexpodemo` |
+
+4. Read the screen with `ui` / `ui_tree` (accessibility labels of the Home
+   cards, e.g. `"Resume Settings, …"`, match with `tap --contains`), check
+   `logs <app id> --since launch` and `crashes <app id>` after the flow, and
+   `reset` before an unrelated check.
+
+agemu starts devices in a lean mode with system services an app under test
+usually does not need turned off. If playback, PiP or DRM behaves differently
+than on a standard simulator or emulator, compare with
+`AGEMU_IOS_LEAN=0` / `AGEMU_ANDROID_LEAN=0` set in the MCP server's `env`
+(the Android setting applies only when a device's baseline is taken, so set
+it before `create`) before reporting a library bug.
+
 ## Finish
 
 - `yarn lint && yarn test && yarn example:typecheck`.

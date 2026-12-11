@@ -42,6 +42,10 @@ yarn example:expo prebuild               # clean CNG regeneration = plugin regre
 yarn example:expo ios                    # or: yarn example:expo android
 ```
 
+To check the running app on an `agemu-*` simulator/emulator, use the agemu
+MCP server (see "Drive a simulator or emulator with agemu" in the
+`bunny-example-app` skill).
+
 After prebuild, inspect the generated native config the plugin owns
 (`Info.plist` permissions and background modes, `AndroidManifest.xml`, the
 Gradle desugaring/Kotlin settings, the Xcode embed-frameworks phase) instead

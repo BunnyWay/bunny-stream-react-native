@@ -26,6 +26,15 @@ plugin regression app).
   `expo prebuild`.
 - Native SDK versions are pinned only in `native-sdk-baselines.json`; Android
   `media3` versions in `android/build.gradle` must match the pinned SDK.
+- Do not change `peerDependencies`, `dependencies` ranges, `engines`, platform
+  minimums (iOS deployment target, `minSdk`, `compileSdk`, Kotlin, JDK), or the
+  native SDK pin unless the task is exactly that change and the user approved
+  it. Follow the [compatibility policy](CONTRIBUTING.md#compatibility-policy).
+- For non-trivial changes, inspect the code and propose a plan before editing;
+  keep the change to the requested scope.
+- `llms.txt` must mention every public runtime export, API/upload method, ref
+  command and component prop: `src/__tests__/llms.coverage.test.ts` fails
+  otherwise. Update the text, not the test's allow-list.
 - Yarn 4 workspaces (`example`, `example-expo`); install with
   `yarn install --immutable` unless you are intentionally changing dependencies.
 - Edit sources, never generated output: `lib/`, `plugin/build/`,

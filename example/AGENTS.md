@@ -66,5 +66,7 @@ yarn lint
 
 For behavior changes, run the affected flow on a simulator/emulator
 (`yarn example:ios`, `yarn example:android`) and say which platforms you ran.
+Drive the simulator/emulator with the agemu MCP server (see "Drive a simulator
+or emulator with agemu" in the `bunny-example-app` skill).
 Camera and broadcasting need a physical device. User-visible example changes
 get a `CHANGELOG.md` entry prefixed with `Example app:`.

@@ -12,7 +12,7 @@ export interface ResumePositionStorage {
   multiGet?(keys: readonly string[]): Promise<readonly [string, string | null][]>;
 }
 
-export const STORAGE_PREFIX = '@bunny_resume_positions:';
+const STORAGE_PREFIX = '@bunny_resume_positions:';
 
 export const storageKey = (videoId: string) => `${STORAGE_PREFIX}${videoId}`;
 
