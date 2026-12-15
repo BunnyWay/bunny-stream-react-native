@@ -68,6 +68,17 @@ emulators alone.
    on the agemu emulator only (it is listed by `adb devices` as
    `emulator-5580` or similar):
    `adb -s <serial> reverse tcp:8081 tcp:<metro port>`.
+   On iOS there is no port mapping: the simulator shares the Mac's network,
+   and a debug build asks for the port compiled into it (`RCT_METRO_PORT`,
+   8081 unless the build set another). With Metro on 8082, a build made for
+   8081 loads the other project's bundle from 8081. Either build for the new
+   port with `yarn example:ios --port 8082` (the CLI passes it to Xcode as
+   `RCT_METRO_PORT`), or open the dev menu in the running app (⌘D, or
+   **Device → Shake** in the Simulator) and set **Configure Bundler** to
+   `localhost:8082`.
+   After the app starts or reloads, check that this repository's Metro
+   terminal logs the bundle request; if it stays silent, the app loaded JS
+   from somewhere else.
 3. Install and launch the app. The Android debug APK of `example/` is
    `example/android/app/build/outputs/apk/debug/app-debug.apk` (built by
    `yarn example:android`). The iOS debug build of `example/` is
