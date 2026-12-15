@@ -9,12 +9,48 @@ on:
   merge_group:
     types:
       - checks_requested
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  # The changes job reads the results of the previous push.
+  checks: read
+
 jobs:
+  # Decides which jobs this change needs (scripts/ci-changes.mjs). Pushes to
+  # main, the merge queue and manual runs check everything; a pull request
+  # skips jobs for areas it did not touch. A skipped job counts as passed for
+  # required checks. lint always runs: it also checks documentation links.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      android: ${{ steps.detect.outputs.android }}
+      ios: ${{ steps.detect.outputs.ios }}
+      fastlane: ${{ steps.detect.outputs.fastlane }}
+      js: ${{ steps.detect.outputs.js }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect affected areas
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci-changes.mjs
+
   lint:
     runs-on: ubuntu-latest
 
@@ -38,6 +74,8 @@ jobs:
         run: yarn fallow:dead-code
 
   test:
+    needs: changes
+    if: needs.changes.outputs.js == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -56,7 +94,12 @@ jobs:
       - name: Test Android distribution scripts
         run: yarn test:distribution
 
+      - name: Test CI change detection
+        run: yarn test:ci
+
   android-native:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -102,6 +145,8 @@ jobs:
           if-no-files-found: ignore
 
   ios-error-classification:
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-latest
 
     steps:
@@ -112,6 +157,8 @@ jobs:
         run: bash scripts/test-ios-playback-errors.sh
 
   fastlane:
+    needs: changes
+    if: needs.changes.outputs.fastlane == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -127,6 +174,12 @@ jobs:
         run: ruby scripts/fastlane-distribution.test.rb
 
   build-library:
+    needs: changes
+    # The package also ships the native sources.
+    if: >-
+      needs.changes.outputs.js == 'true' ||
+      needs.changes.outputs.android == 'true' ||
+      needs.changes.outputs.ios == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -156,3 +209,65 @@ jobs:
 
       - name: Run the Expo config plugin on the minimum Node.js
         run: node scripts/check-plugin-min-node.mjs
+
+  # Compiles the iOS bridge (ObjC++ codegen glue + Swift implementations)
+  # inside the example app for the simulator. macOS runners are slow and
+  # billed at a higher rate, so it runs only for iOS changes.
+  build-ios-example:
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+          working-directory: example
+
+      # `bundle exec` exports the bundle to the nested `ruby` and `pod`
+      # processes, so CocoaPods and xcodeproj use the versions in Gemfile.lock.
+      - name: Install pods and link the Bunny iOS SDK
+        working-directory: example
+        run: bundle exec yarn setup:ios
+
+      # Do not pass `-sdk iphonesimulator`: it forces SDKROOT on every target,
+      # including the SwiftPM build-tool plugin of the Bunny iOS SDK
+      # (swift-openapi-generator), which must build for macOS.
+      - name: Build example app for the simulator
+        working-directory: example
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace ios/BunnyStreamReactNativeExample.xcworkspace \
+            -scheme BunnyStreamExample \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || {
+              echo "::error::iOS build failed — errors and last 200 lines of the log:"
+              grep -E "error:" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -50
+              tail -n 200 "$RUNNER_TEMP/xcodebuild.log"
+              exit 1
+            }
+          tail -n 20 "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-build-log-${{ github.run_id }}
+          path: ${{ runner.temp }}/xcodebuild.log
+          retention-days: 14
+          if-no-files-found: ignore

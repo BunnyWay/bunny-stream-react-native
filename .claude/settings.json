@@ -11,6 +11,7 @@
       "Bash(yarn test *)",
       "Bash(yarn test:release)",
       "Bash(yarn test:package)",
+      "Bash(yarn test:ci)",
       "Bash(yarn release:notes)",
       "Bash(yarn native-baselines:check)",
       "Bash(yarn plugin:build)",

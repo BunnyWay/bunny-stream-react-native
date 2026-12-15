@@ -306,6 +306,14 @@ message. Write it as a [Conventional Commit](https://www.conventionalcommits.org
 (`feat(player): …`, `fix(android): …`); the **Pull request title** workflow
 checks it with the same commitlint rules as local commits.
 
+CI runs only the jobs a pull request needs. `scripts/ci-changes.mjs` compares
+the files changed since the previous push (when CI passed for it) or since the
+base branch, and skips the native Android and iOS jobs, Fastlane tests and
+JavaScript tests for areas the change did not touch. A documentation-only push
+runs only `lint`, which checks links. Changes to dependencies or workflows,
+pushes to `main` and the merge queue run everything. To run every job on a
+branch, start **CI** manually from the Actions tab.
+
 Pull requests should include:
 
 - What changed
