@@ -119,3 +119,4 @@ application_default_credentials.json
 
 # Personal Claude Code settings
 .claude/settings.local.json
+plans/
