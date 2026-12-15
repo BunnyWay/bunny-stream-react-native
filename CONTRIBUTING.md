@@ -45,8 +45,22 @@ Useful commands:
 yarn install
 yarn typecheck
 yarn lint
+yarn docs:check         # links and anchors in Markdown files and llms.txt
+yarn fallow:dead-code   # unused files, exports and dependencies
 yarn build
 ```
+
+`yarn docs:check` also requires the documents shipped in the npm package
+(`README.md`, `CHANGELOG.md`, `llms.txt`) to link to files outside the package
+with `https://github.com/BunnyWay/bunny-stream-react-native/blob/main/...` URLs,
+because relative links to `docs/` or `example/` do not resolve from
+`node_modules`.
+
+[Fallow](https://fallow.tools) checks the library, the Expo plugin and the
+example apps for unused code with the configuration in `.fallowrc.jsonc`.
+`yarn fallow` prints a code health report (complexity, hotspots, refactoring
+targets) for information; it does not fail. See the
+[`fallow`](.agents/skills/fallow/SKILL.md) skill before acting on a finding.
 
 ### Running the example app
 
@@ -287,6 +301,11 @@ Before opening a pull request:
 - Update the README when public APIs or setup steps change.
 - Avoid unrelated formatting-only changes in large files.
 
+A squash-merged pull request lands on `main` with its title as the commit
+message. Write it as a [Conventional Commit](https://www.conventionalcommits.org/)
+(`feat(player): …`, `fix(android): …`); the **Pull request title** workflow
+checks it with the same commitlint rules as local commits.
+
 Pull requests should include:
 
 - What changed
@@ -362,10 +381,17 @@ Maintainers only. From a clean, up-to-date `main` on a Mac configured for Fastla
 distribution:
 
 ```sh
-yarn typecheck && yarn lint && yarn test && yarn test:release
-yarn prepare
+yarn release:check
 yarn publish
 ```
+
+`yarn release:check` runs the full quality gate: types, lint, documentation
+links, Fallow, the Jest suite, the release and distribution script tests, the
+build and the packed package test. `yarn release` runs it again before
+anything else (release-it `before:init`), so a failing check stops the
+release before the version changes. `yarn native-baselines:check` needs local
+checkouts of the native SDKs and is not part of the gate; run it when the
+native SDK pins change.
 
 Choose the version according to the public React Native API: major for breaking
 changes, minor for backward-compatible additions, patch for fixes and maintenance.
@@ -469,6 +495,8 @@ user scope instead (`claude mcp add --scope user ...`).
 | [`bunny-docs`](.agents/skills/bunny-docs/SKILL.md) | Update JSDoc, guides, README, `llms.txt` and the `[Unreleased]` changelog entry, or audit the docs against the code. |
 | [`bunny-expo-plugin`](.agents/skills/bunny-expo-plugin/SKILL.md) | Change or debug the Expo config plugin and verify it through `example-expo` prebuilds. |
 | [`bunny-example-app`](.agents/skills/bunny-example-app/SKILL.md) | Add or change demos in the example apps, or verify a library change in them. |
+| [`bunny-lifecycle-review`](.agents/skills/bunny-lifecycle-review/SKILL.md) | Review or test a change for leaks and races: listeners, native observers, Tasks and coroutines, player ownership, view recycling and stale asynchronous results. |
+| [`fallow`](.agents/skills/fallow/SKILL.md) | Find unused files, exports and dependencies, or read the code health report, without removing public API. |
 | [`deps-audit`](.agents/skills/deps-audit/SKILL.md) | Report security advisories, outdated core libraries, workspace drift, stale resolutions and native SDK baselines. Read-only. |
 | [`deps-upgrade`](.agents/skills/deps-upgrade/SKILL.md) | Upgrade one coupled group: React Native, Expo SDK, Bunny native SDKs, toolchains, security fixes or tooling. |
 | [`pr-description`](.agents/skills/pr-description/SKILL.md) | Draft an English Conventional Commit title and PR description from the current branch and the PR template. |

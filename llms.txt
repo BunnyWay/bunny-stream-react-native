@@ -6,8 +6,8 @@ The public API is fully typed — every signature below ships in the package's `
 
 ## Documentation
 
-- [Full integration guides](docs/guides/README.md) — setup, playback, uploads, broadcasting, content management
-- [Troubleshooting](docs/guides/troubleshooting.md) — common integration issues and platform-specific behavior
+- [Full integration guides](https://github.com/BunnyWay/bunny-stream-react-native/blob/main/docs/guides/README.md) — setup, playback, uploads, broadcasting, content management
+- [Troubleshooting](https://github.com/BunnyWay/bunny-stream-react-native/blob/main/docs/guides/troubleshooting.md) — common integration issues and platform-specific behavior
 - [README](README.md) — install, quickstart, platform differences
 - [Bunny Stream docs](https://docs.bunny.net/stream/mobile-sdk)
 
@@ -490,5 +490,5 @@ The plugin configures permissions, desugaring, Kotlin version, PiP, framework em
 - [GitHub](https://github.com/BunnyWay/bunny-stream-react-native)
 - [npm](https://www.npmjs.com/package/@bunny.net/stream-react-native)
 - [Bunny Stream docs](https://docs.bunny.net/stream/mobile-sdk)
-- [Example app](example/) — playback, uploads, library management, live
-- [Expo example](example-expo/) — config-plugin consumer path
+- [Example app](https://github.com/BunnyWay/bunny-stream-react-native/tree/main/example) — playback, uploads, library management, live
+- [Expo example](https://github.com/BunnyWay/bunny-stream-react-native/tree/main/example-expo) — config-plugin consumer path

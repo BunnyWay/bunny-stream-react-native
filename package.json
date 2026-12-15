@@ -55,6 +55,9 @@
     "typecheck": "tsc",
     "lint": "yarn sdk-version:check && yarn example:version:check && eslint \"**/*.{js,ts,tsx}\"",
     "test": "jest",
+    "docs:check": "node scripts/check-docs.mjs",
+    "fallow": "fallow health --report-only",
+    "fallow:dead-code": "fallow dead-code",
     "test:release": "node --test scripts/release-changelog.test.mjs scripts/sync-example-version.test.mjs scripts/bump-ios-build-number.test.mjs scripts/publish.test.mjs",
     "test:package": "node --test scripts/test-package.mjs",
     "test:distribution": "node --test scripts/distribute-android.test.mjs scripts/bump-android-version-code.test.mjs",
@@ -63,6 +66,7 @@
     "test:android": "cd example/android && ./gradlew :bunny.net_stream-react-native:testDebugUnitTest --console=plain",
     "publish": "node scripts/publish.mjs",
     "release": "release-it --only-version",
+    "release:check": "yarn typecheck && yarn lint && yarn docs:check && yarn fallow:dead-code && yarn test && yarn test:release && yarn test:distribution && yarn prepare && yarn test:package",
     "release:notes": "node scripts/release-changelog.mjs unreleased",
     "native-baselines:check": "node scripts/verify-native-sdk-baselines.mjs",
     "native-android:publish": "node scripts/publish-android-sdk.mjs",
@@ -128,6 +132,7 @@
     "eslint-import-resolver-typescript": "^4.4.4",
     "eslint-plugin-import-x": "^4.16.2",
     "eslint-plugin-perfectionist": "^5.9.0",
+    "fallow": "^3.58.0",
     "globals": "^17.6.0",
     "jest": "^29.7.0",
     "lefthook": "^2.1.9",
@@ -250,6 +255,7 @@
   },
   "release-it": {
     "hooks": {
+      "before:init": "yarn release:check",
       "before:bump": "node scripts/release-changelog.mjs release ${version}",
       "after:bump": "yarn sdk-version:generate && yarn example:version:sync"
     },

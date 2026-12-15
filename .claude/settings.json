@@ -4,6 +4,9 @@
     "allow": [
       "Bash(yarn typecheck)",
       "Bash(yarn lint)",
+      "Bash(yarn fallow:dead-code)",
+      "Bash(yarn fallow)",
+      "Bash(yarn docs:check)",
       "Bash(yarn test)",
       "Bash(yarn test *)",
       "Bash(yarn test:release)",

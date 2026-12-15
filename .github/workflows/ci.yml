@@ -31,6 +31,12 @@ jobs:
       - name: Typecheck files
         run: yarn typecheck
 
+      - name: Documentation links
+        run: yarn docs:check
+
+      - name: Unused files, exports and dependencies
+        run: yarn fallow:dead-code
+
   test:
     runs-on: ubuntu-latest
 
@@ -135,3 +141,18 @@ jobs:
 
       - name: Test packed package
         run: yarn test:package
+
+      # Consumers run the Expo config plugin in their own Node.js during
+      # `expo prebuild`. The tools above need .nvmrc; run the built plugin on
+      # the minimum version from engines.node last.
+      - name: Read engines.node
+        id: engines
+        run: echo "version=$(node -p "require('./package.json').engines.node.replace(/^>=/, '')")" >> "$GITHUB_OUTPUT"
+
+      - name: Setup minimum Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.engines.outputs.version }}
+
+      - name: Run the Expo config plugin on the minimum Node.js
+        run: node scripts/check-plugin-min-node.mjs

@@ -60,6 +60,11 @@ For earlier releases, see [GitHub Releases](https://github.com/BunnyWay/bunny-st
   `fetchVideoHeatmapData` (Android only), and the demo-only token helpers
   `generateEmbedToken`/`signPlaybackToken`, and recommends the wrappers over
   the raw `Native*` module exports.
+- Links in the packaged `README.md` and `llms.txt` to the integration guides,
+  troubleshooting, the example apps, `CONTRIBUTING.md` and the Expo plugin
+  sources now point to GitHub. They previously used relative paths to files
+  that the npm package does not include, so they did not resolve from
+  `node_modules`.
 - iOS example: build with Xcode 27 by raising pod targets that declare
   deployment targets below React Native's iOS minimum.
 

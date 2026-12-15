@@ -46,6 +46,9 @@ plugin regression app).
   `yarn release` dates those entries and uses them as GitHub release notes.
 - Consumer-visible changes also update `README.md`, the matching
   `docs/guides/*` page, and `llms.txt` (hand-written and shipped to npm).
+  `README.md`, `CHANGELOG.md` and `llms.txt` ship in the package: link to files
+  outside it with `https://github.com/BunnyWay/bunny-stream-react-native/blob/main/...`
+  URLs. `yarn docs:check` enforces this.
 - Never commit Bunny access keys or secrets. Do not read local `.env` files;
   use the committed `.env.example` files to learn variable names.
 - Never run `git commit` or `git push` on your own — only when the user
@@ -58,12 +61,15 @@ plugin regression app).
 
 ```bash
 yarn typecheck && yarn lint && yarn test
+yarn docs:check               # links and anchors in Markdown and llms.txt
+yarn fallow:dead-code         # unused files, exports and dependencies
 yarn test:release             # changelog preparation and release notes
 yarn test:package             # after yarn prepare: packed ESM/CJS entry points
 yarn native-baselines:check   # if native SDK versions/paths changed
 yarn prepare                  # full library + plugin build
 yarn example:typecheck        # example app types
 yarn example:expo typecheck   # Expo example types
+yarn release:check            # the full gate that `yarn release` runs first
 ```
 
 Dev loop: `yarn example:ios` / `yarn example:android` (Metro resolves `src/`
@@ -76,5 +82,7 @@ Workflow instructions live in `.agents/skills/<name>/SKILL.md`; the
 [CONTRIBUTING.md](CONTRIBUTING.md#project-skills). Use them for: native bridge
 changes (`bunny-native-change`), public API review (`bunny-api-review`),
 documentation (`bunny-docs`), the Expo config plugin (`bunny-expo-plugin`),
-example apps (`bunny-example-app`), dependency audit (`deps-audit`) and
-upgrades (`deps-upgrade`), and PR descriptions (`pr-description`).
+example apps (`bunny-example-app`), leaks and races across the JS, iOS and
+Android layers (`bunny-lifecycle-review`), dead code and code health
+(`fallow`), dependency audit (`deps-audit`) and upgrades (`deps-upgrade`), and
+PR descriptions (`pr-description`).
