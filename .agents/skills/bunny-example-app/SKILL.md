@@ -64,27 +64,51 @@ emulators alone.
 2. Debug builds load JS from Metro: keep `yarn example:start` running. Check
    first that port 8081 is not serving another project's Metro
    (`lsof -iTCP:8081 -sTCP:LISTEN`); if it is, start this one with
-   `yarn example:start --port 8082`. On Android, map the app's port to Metro
-   on the agemu emulator only (it is listed by `adb devices` as
-   `emulator-5580` or similar):
-   `adb -s <serial> reverse tcp:8081 tcp:<metro port>`.
-   On iOS there is no port mapping: the simulator shares the Mac's network,
-   and a debug build asks for the port compiled into it (`RCT_METRO_PORT`,
-   8081 unless the build set another). With Metro on 8082, a build made for
-   8081 loads the other project's bundle from 8081. Either build for the new
-   port with `yarn example:ios --port 8082` (the CLI passes it to Xcode as
-   `RCT_METRO_PORT`), or open the dev menu in the running app (⌘D, or
-   **Device → Shake** in the Simulator) and set **Configure Bundler** to
-   `localhost:8082`.
+   `yarn example:start --port 8082` and point each app at it. The port the
+   app was built with does not help: `example/` uses the prebuilt React Native
+   core, which always asks for 8081, so `yarn example:ios --port 8082` still
+   loads the other bundle. Set the bundler location in the installed app
+   instead; it persists across launches until the app's data is cleared.
+   - **Android emulator**: the app asks for `10.0.2.2:<port>`, the emulator's
+     address for the Mac, not `localhost`, so `adb reverse` has no effect.
+     Open the dev menu (`adb -s <serial> shell input keyevent 82`) and set
+     **Change Bundle Location** to `10.0.2.2:8082`, or, when the menu does not
+     open because no bundle loaded, write the setting directly (debug builds
+     allow `run-as`; stop the app first):
+
+     ```bash
+     P=net.bunny.stream.reactnative.example
+     adb -s <serial> shell am force-stop $P
+     printf '%s' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"debug_http_host\">10.0.2.2:8082</string></map>" \
+       | adb -s <serial> shell "run-as $P sh -c 'mkdir -p shared_prefs && cat > shared_prefs/${P}_preferences.xml'"
+     ```
+
+     Use the agemu emulator's serial (`emulator-5582` or similar; check with
+     `adb -s <serial> shell getprop ro.boot.qemu.avd_name`).
+   - **iOS Simulator**: open the dev menu (⌘D, or **Device → Shake** in the
+     Simulator) and set **Configure Bundler** to `localhost:8082`, or write the
+     setting before launching:
+     `xcrun simctl spawn <udid> defaults write net.bunny.StreamSDKRNDemo RCT_jsLocation -string localhost:8082`.
+
    After the app starts or reloads, check that this repository's Metro
-   terminal logs the bundle request; if it stays silent, the app loaded JS
+   terminal logs the bundle request (`BUNDLE ./index.js`). A red screen that
+   names another project's path, or a silent Metro, means the app loaded JS
    from somewhere else.
 3. Install and launch the app. The Android debug APK of `example/` is
    `example/android/app/build/outputs/apk/debug/app-debug.apk` (built by
    `yarn example:android`). The iOS debug build of `example/` is
    `ReactTestApp.app` under
    `~/Library/Developer/Xcode/DerivedData/BunnyStreamReactNativeExample-*/Build/Products/Debug-iphonesimulator/`
-   (built by `yarn example:ios`). App IDs:
+   (built by `yarn example:ios`). To build it without launching, run
+   `xcodebuild build` with `-destination 'platform=iOS Simulator,id=<udid>'`
+   and without `-sdk iphonesimulator`: that flag also applies to the SwiftPM
+   build tools, and `swift-openapi-generator` then fails to compile. When the
+   build reports that the sandbox is not in sync with `Podfile.lock`, run the
+   pod steps of `yarn example:ios` (`ruby ios/link_bunny_sdk.rb --prepare`,
+   `pod install --project-directory=ios`, `ruby ios/link_bunny_sdk.rb` in
+   `example/`), then check `git status`: they can rewrite the tracked
+   `example/ios/.xcode.env` with a local Node path, which must not be
+   committed (`git checkout -- example/ios/.xcode.env`). App IDs:
 
    | App | iOS bundle ID | Android package |
    | --- | --- | --- |
@@ -112,8 +136,14 @@ started from an agent's sandboxed shell (then ask the user to run
 
 The `example/` debug APK also embeds a JS bundle (`assets/main.android.jsbundle`)
 and can start from it when Metro is unreachable. To test current JS, make
-sure `adb reverse` targets the agemu emulator's serial and that the app
-actually reloads from Metro, or rebuild the APK.
+sure the app's bundle location points at this repository's Metro (step 2)
+and that Metro logs the request, or rebuild the APK.
+
+An agemu Android device resumes from its baseline snapshot with the DNS
+servers of the network it was taken on. If the app's API calls never finish
+and `adb -s <serial> shell ping -c1 google.com` reports `unknown host` while
+`ping -c1 8.8.8.8` works, cold boot the device (`boot` with `cold: true`),
+then reinstall the app and set its bundle location again.
 
 agemu starts devices in a lean mode with system services an app under test
 usually does not need turned off. If playback, PiP or DRM behaves differently
