@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "agemu": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "agentic-emulator@0.2.2", "mcp"],
+      "env": {}
+    }
+  }
+}

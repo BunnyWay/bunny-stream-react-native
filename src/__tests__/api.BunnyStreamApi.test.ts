@@ -1,4 +1,5 @@
-import type { BunnyResult, VideoList } from '../api/types';
+import type { VideoList } from '../api/models/video';
+import type { BunnyResult } from '../api/result/BunnyResult';
 import type { Spec } from '../specs/NativeBunnyStreamApi';
 
 import { describe, expect, it, jest } from '@jest/globals';

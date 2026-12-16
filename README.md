@@ -34,11 +34,11 @@ Bunny Stream is the React Native SDK for [bunny.net](https://bunny.net)'s video 
 ## Documentation
 
 - [Changelog](CHANGELOG.md) — user-facing changes and release notes.
-- [Integration guides](docs/guides/README.md) — setup, Expo, playback, uploads, broadcasting, and content management.
-- [Troubleshooting](docs/guides/troubleshooting.md) — common integration issues and platform-specific behavior.
+- [Integration guides](https://github.com/BunnyWay/bunny-stream-react-native/blob/main/docs/guides/README.md) — setup, Expo, playback, uploads, broadcasting, and content management.
+- [Troubleshooting](https://github.com/BunnyWay/bunny-stream-react-native/blob/main/docs/guides/troubleshooting.md) — common integration issues and platform-specific behavior.
 - [Platform notes](#platform-differences) — platform-specific options and limitations.
-- [React Native example](example/) — playback, uploads, library management, and live streaming; see [setup instructions](CONTRIBUTING.md#running-the-example-app).
-- [Expo example](example-expo/README.md) — a minimal app using the config plugin.
+- [React Native example](https://github.com/BunnyWay/bunny-stream-react-native/tree/main/example) — playback, uploads, library management, and live streaming; see [setup instructions](https://github.com/BunnyWay/bunny-stream-react-native/blob/main/CONTRIBUTING.md#running-the-example-app).
+- [Expo example](https://github.com/BunnyWay/bunny-stream-react-native/blob/main/example-expo/README.md) — a minimal app using the config plugin.
 - [Bunny Stream documentation](https://docs.bunny.net/stream/mobile-sdk).
 - [llms.txt](llms.txt) — integration cheat sheet for AI agents: setup requirements, common pitfalls, and canonical snippets.
 
@@ -67,7 +67,7 @@ The package links automatically. Android dependencies are resolved from Maven Ce
 bundle exec pod install
 ```
 
-The app must embed and sign `GoogleInteractiveMediaAds.framework`, a dependency of the native player. Add a Run Script build phase using the `EMBED_FRAMEWORKS_SCRIPT` from the [iOS config plugin](plugin/src/ios.ts). The Expo plugin adds this automatically.
+The app must embed and sign `GoogleInteractiveMediaAds.framework`, a dependency of the native player. Add a Run Script build phase using the `EMBED_FRAMEWORKS_SCRIPT` from the [iOS config plugin](https://github.com/BunnyWay/bunny-stream-react-native/blob/main/plugin/src/ios.ts). The Expo plugin adds this automatically.
 
 **Android:** use the SDK and Kotlin versions listed above, and enable desugaring in `android/app/build.gradle`:
 
@@ -115,7 +115,7 @@ npx expo run:ios
 # or: npx expo run:android
 ```
 
-The plugin configures permissions, Android build settings and Picture-in-Picture, and iOS framework embedding and background audio. It runs during prebuild; apps that manage native projects manually must apply those settings themselves. See the [plugin options](plugin/src/types.ts) for customization.
+The plugin configures permissions, Android build settings and Picture-in-Picture, and iOS framework embedding and background audio. It runs during prebuild; apps that manage native projects manually must apply those settings themselves. See the [plugin options](https://github.com/BunnyWay/bunny-stream-react-native/blob/main/plugin/src/types.ts) for customization.
 
 ### Camera permissions
 
@@ -166,7 +166,7 @@ status 401/403/404/410), `network` for connectivity failures, or `unknown`.
 `unavailable` is not proof of geo-blocking: token and referrer restrictions can
 also cause a refusal. Android includes `httpStatus` when available.
 The hook preserves these fields in `state.error` and clears loading/buffering
-on failure. See [handling unavailable videos](docs/guides/play-a-video.md#handling-unavailable-videos).
+on failure. See [handling unavailable videos](https://github.com/BunnyWay/bunny-stream-react-native/blob/main/docs/guides/play-a-video.md#handling-unavailable-videos).
 
 ### Play a live stream
 
@@ -251,7 +251,7 @@ Feature availability and options differ between platforms. See the [player types
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, running the examples, and contribution guidelines.
+See [CONTRIBUTING.md](https://github.com/BunnyWay/bunny-stream-react-native/blob/main/CONTRIBUTING.md) for local setup, running the examples, and contribution guidelines.
 
 ## License
 

@@ -1,6 +1,37 @@
 {
+  // Expo config plugin: app.plugin.js loads the compiled plugin/build/index.js,
+  // which fallow cannot trace back to its source.
+  "entry": ["app.plugin.js", "plugin/src/index.ts"],
   // Repo tooling (release, distribution, baseline checks); never shipped or imported by src/.
   "ignorePatterns": ["scripts/**"],
-  // Virtual module provided by react-native-dotenv in example/babel.config.js.
-  "ignoreDependencies": ["@env"]
+  "ignoreDependencies": [
+    // Virtual module provided by react-native-dotenv in example/babel.config.js.
+    "@env",
+    // Root src/__tests__/example.* tests exercise the example apps; these packages
+    // are declared in example/ and example-expo/ and hoisted from there.
+    "@react-native-async-storage/async-storage",
+    "@react-navigation/native",
+    "expo-status-bar",
+    "react-native-safe-area-context"
+  ],
+  // CocoaPods comes from the system (Homebrew/Bundler), not node_modules.
+  "ignoreBinaries": ["pod"],
+  "ignoreExports": [
+    // Codegen specs must use the conventional names (Spec, NativeProps, Commands,
+    // NativeCommands) and mirror the idiomatic player event types with codegen
+    // primitives; their consumers are the codegen and native layers.
+    { "file": "src/specs/**", "exports": ["*"] },
+    // Read by src/__tests__/example.playbackErrors.test.ts through jest.requireActual,
+    // which fallow does not trace.
+    {
+      "file": "example/src/utils/playbackErrors.ts",
+      "exports": [
+        "ACCESS_DENIED_MESSAGE",
+        "DRM_ERROR_MESSAGE",
+        "NETWORK_ERROR_MESSAGE",
+        "NOT_FOUND_MESSAGE",
+        "UNAVAILABLE_MESSAGE"
+      ]
+    }
+  ]
 }

@@ -9,7 +9,7 @@ const DIRECT_PLAY_LIBRARY_ID_KEY = '@bunny_demo/direct_play_library_id';
 const DIRECT_LIVE_STREAM_ID_KEY = '@bunny_demo/direct_live_stream_id';
 const DIRECT_LIVE_LIBRARY_ID_KEY = '@bunny_demo/direct_live_library_id';
 
-export type Settings = {
+type Settings = {
   accessKey: string | null;
   tokenAuthKey: string | null;
   libraryId: string;
@@ -96,7 +96,7 @@ export async function saveSettings(settings: Settings): Promise<void> {
   }
 }
 
-export type LibraryConfig = {
+type LibraryConfig = {
   accessKey: string;
   tokenAuthKey: string;
   libraryId: number | null;
@@ -120,7 +120,7 @@ export async function loadLibraryConfig(): Promise<LibraryConfig> {
 
 // --- Direct play last-used values ---
 
-export type DirectPlayValues = {
+type DirectPlayValues = {
   videoId: string;
   libraryId: string;
 };
@@ -153,7 +153,7 @@ export async function saveDirectPlayValues(values: DirectPlayValues): Promise<vo
 
 // --- Direct live play last-used values ---
 
-export type DirectLiveValues = {
+type DirectLiveValues = {
   streamId: string;
   libraryId: string;
 };

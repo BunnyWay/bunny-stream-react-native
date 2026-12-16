@@ -142,6 +142,10 @@ yarn test                   # jest, @react-native/jest-preset, src/__tests__
 yarn prepare                # bob build → lib/  +  plugin:build
 yarn test:package           # test ESM/CommonJS initialization from an npm tarball
 yarn native-baselines:check # podspec/gradle vs native-sdk-baselines.json
+yarn docs:check             # Markdown/llms.txt links; shipped docs use repo URLs
+yarn fallow:dead-code       # unused files/exports/dependencies (.fallowrc.jsonc)
+yarn fallow                 # code health report, informational
+yarn release:check          # full gate; release-it runs it before every release
 yarn codegen                # regenerate codegen into example/build/generated/codegen
 ```
 

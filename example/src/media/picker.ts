@@ -6,7 +6,7 @@ import { launchImageLibrary, type Asset, type ImagePickerResponse } from 'react-
  * Android) accepted by `BunnyStreamUpload.startUpload` and
  * `BunnyStreamApi.uploadLiveStreamThumbnail`.
  */
-export interface PickedFile {
+interface PickedFile {
   uri: string;
   fileName: string | null;
   fileSize: number | null;

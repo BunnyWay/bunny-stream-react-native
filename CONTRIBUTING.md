@@ -4,7 +4,7 @@ Thanks for helping improve Bunny Stream React Native. This package is a React Na
 
 ## Current Stage
 
-The package has a 0.x release and is under active development. The TypeScript API, Android and iOS native bridges, and example apps already exist, but the public API surface and module structure can still change between releases. Please keep this in mind when opening issues or pull requests.
+The package is published on npm as a stable 1.x release and follows [Semantic Versioning](https://semver.org/). It is under active development: new capabilities from the native SDKs are still being exposed, but breaking changes to the public API require a major release. See [API and Compatibility](#api-and-compatibility) before changing anything consumers depend on.
 
 ## Good First Contributions
 
@@ -45,8 +45,22 @@ Useful commands:
 yarn install
 yarn typecheck
 yarn lint
+yarn docs:check         # links and anchors in Markdown files and llms.txt
+yarn fallow:dead-code   # unused files, exports and dependencies
 yarn build
 ```
+
+`yarn docs:check` also requires the documents shipped in the npm package
+(`README.md`, `CHANGELOG.md`, `llms.txt`) to link to files outside the package
+with `https://github.com/BunnyWay/bunny-stream-react-native/blob/main/...` URLs,
+because relative links to `docs/` or `example/` do not resolve from
+`node_modules`.
+
+[Fallow](https://fallow.tools) checks the library, the Expo plugin and the
+example apps for unused code with the configuration in `.fallowrc.jsonc`.
+`yarn fallow` prints a code health report (complexity, hotspots, refactoring
+targets) for information; it does not fail. See the
+[`fallow`](.agents/skills/fallow/SKILL.md) skill before acting on a finding.
 
 ### Running the example app
 
@@ -287,6 +301,19 @@ Before opening a pull request:
 - Update the README when public APIs or setup steps change.
 - Avoid unrelated formatting-only changes in large files.
 
+A squash-merged pull request lands on `main` with its title as the commit
+message. Write it as a [Conventional Commit](https://www.conventionalcommits.org/)
+(`feat(player): …`, `fix(android): …`); the **Pull request title** workflow
+checks it with the same commitlint rules as local commits.
+
+CI runs only the jobs a pull request needs. `scripts/ci-changes.mjs` compares
+the files changed since the previous push (when CI passed for it) or since the
+base branch, and skips the native Android and iOS jobs, Fastlane tests and
+JavaScript tests for areas the change did not touch. A documentation-only push
+runs only `lint`, which checks links. Changes to dependencies or workflows,
+pushes to `main` and the merge queue run everything. To run every job on a
+branch, start **CI** manually from the Actions tab.
+
 Pull requests should include:
 
 - What changed
@@ -296,14 +323,41 @@ Pull requests should include:
 
 ## API and Compatibility
 
-This repository will publish a package used by external applications. Please be careful with:
+This repository publishes a package used by external applications. Please be careful with:
 
-- Public API renames or removals, once an initial API is released
+- Public API renames or removals
 - Behavior changes in upload, playback, authentication, or camera flows
 - Minimum React Native / iOS / Android version changes
 - Dependency version upgrades
 
 If a change may be breaking, call it out clearly in the PR description.
+
+### Compatibility policy
+
+The package declares what consumers may install; CI and the example apps verify
+only specific versions. Keep both columns current when upgrading:
+
+| Area | Declared contract (source) | Verified by this repository |
+| --- | --- | --- |
+| React Native | `peerDependencies.react-native` `>=0.71.0`, New Architecture only | 0.86.3 (`example/`, `example-expo/`, CI) |
+| React | `peerDependencies.react` `>=18.0.0` | 19.2.3 |
+| Expo | optional `peerDependencies.expo` `>=52.0.0`; `@expo/config-plugins` `>=9.0.0 <60.0.0` | SDK 57 (`example-expo/`) |
+| iOS | podspec `min_ios_version_supported` from the host's React Native; Bunny iOS SDK requires iOS 15+ | iOS 15.1 deployment target, simulator build in CI |
+| Android | `minSdk` 26, `compileSdk` 36, Kotlin 2.2.20+, JDK 17 (`android/build.gradle`, `android/gradle.properties`) | Library compilation and JUnit tests in CI |
+| Native SDKs | `native-sdk-baselines.json` | The pinned versions only |
+
+Versions below the verified column are allowed by the declared ranges but are
+not tested; the declared React Native minimum predates the New Architecture
+APIs the bridge uses. Treat these ranges as a contract:
+
+- Change a declared range, a platform minimum, or the native SDK pin only on
+  purpose, in its own change, with the README requirements, `llms.txt`, and this
+  table updated together. Never change them as a side effect of other work.
+- Raising a minimum breaks apps on the old version: record it as a breaking
+  change in `CHANGELOG.md` with migration steps and choose the release type
+  accordingly.
+- Widening a range (for example, a new Expo SDK) requires verifying it first:
+  build and run the example that covers it.
 
 ## Releasing
 
@@ -335,10 +389,17 @@ Maintainers only. From a clean, up-to-date `main` on a Mac configured for Fastla
 distribution:
 
 ```sh
-yarn typecheck && yarn lint && yarn test && yarn test:release
-yarn prepare
+yarn release:check
 yarn publish
 ```
+
+`yarn release:check` runs the full quality gate: types, lint, documentation
+links, Fallow, the Jest suite, the release and distribution script tests, the
+build and the packed package test. `yarn release` runs it again before
+anything else (release-it `before:init`), so a failing check stops the
+release before the version changes. `yarn native-baselines:check` needs local
+checkouts of the native SDKs and is not part of the gate; run it when the
+native SDK pins change.
 
 Choose the version according to the public React Native API: major for breaking
 changes, minor for backward-compatible additions, patch for fixes and maintenance.
@@ -394,6 +455,65 @@ When using AI:
 - Prefer small, reviewable changes over large generated rewrites.
 - Mention substantial AI assistance in the PR description when it materially shaped the implementation.
 - Make sure generated code follows the existing style and architecture.
+
+### Agent instructions
+
+Coding agents read [`AGENTS.md`](AGENTS.md) (Claude Code through the
+`CLAUDE.md` symlink next to it). The root file covers the repository and the
+library; [`example/AGENTS.md`](example/AGENTS.md) and
+[`example-expo/AGENTS.md`](example-expo/AGENTS.md) add rules for the example
+apps and load when an agent works in those folders. The shared
+[`.claude/settings.json`](.claude/settings.json) blocks reading local `.env`
+files and signing keys and allows the read-only verification commands; put
+personal permissions in `.claude/settings.local.json`, which Git ignores.
+
+### Simulator and emulator control (agemu)
+
+The repository registers the
+[agemu](https://github.com/piotr-graczyk-dev/agentic-emulator) MCP server, so
+agents can install the example apps on an iOS Simulator or Android emulator,
+read the screen, tap through flows and collect logs and crashes:
+[`.mcp.json`](.mcp.json) for Claude Code (approve the `agemu` server once when
+Claude Code asks) and [`.codex/config.toml`](.codex/config.toml) for Codex
+(loaded when the project is trusted). agemu runs through `npx`; there is
+nothing to install in the repository. Check your machine once:
+
+```bash
+npx -y agentic-emulator@0.2.2 doctor
+```
+
+iOS needs an Apple Silicon Mac with Xcode and a Simulator runtime; Android
+needs the Android SDK, Java 17+ and the
+`system-images;android-37.1;google_apis_playstore_ps16k;arm64-v8a` image
+(`doctor` prints the install commands). The first Android device takes 7–8
+minutes to prepare its baseline; later boots and resets take seconds. agemu
+only touches devices named `agemu-*`.
+
+The version is pinned in both files; Dependabot does not track it. To upgrade,
+change `agentic-emulator@<version>` in `.mcp.json`, `.codex/config.toml` and
+the command above together. To try agemu in other projects as well, add it at
+user scope instead (`claude mcp add --scope user ...`).
+
+### Project skills
+
+| Skill | Use it to |
+| --- | --- |
+| [`bunny-native-change`](.agents/skills/bunny-native-change/SKILL.md) | Add or change a prop, event, command or TurboModule method across specs, iOS, Android, the TypeScript API, tests and docs. |
+| [`bunny-api-review`](.agents/skills/bunny-api-review/SKILL.md) | Review a change for public API, behavior, platform-requirement and package compatibility. |
+| [`bunny-docs`](.agents/skills/bunny-docs/SKILL.md) | Update JSDoc, guides, README, `llms.txt` and the `[Unreleased]` changelog entry, or audit the docs against the code. |
+| [`bunny-expo-plugin`](.agents/skills/bunny-expo-plugin/SKILL.md) | Change or debug the Expo config plugin and verify it through `example-expo` prebuilds. |
+| [`bunny-example-app`](.agents/skills/bunny-example-app/SKILL.md) | Add or change demos in the example apps, or verify a library change in them. |
+| [`bunny-lifecycle-review`](.agents/skills/bunny-lifecycle-review/SKILL.md) | Review or test a change for leaks and races: listeners, native observers, Tasks and coroutines, player ownership, view recycling and stale asynchronous results. |
+| [`fallow`](.agents/skills/fallow/SKILL.md) | Find unused files, exports and dependencies, or read the code health report, without removing public API. |
+| [`deps-audit`](.agents/skills/deps-audit/SKILL.md) | Report security advisories, outdated core libraries, workspace drift, stale resolutions and native SDK baselines. Read-only. |
+| [`deps-upgrade`](.agents/skills/deps-upgrade/SKILL.md) | Upgrade one coupled group: React Native, Expo SDK, Bunny native SDKs, toolchains, security fixes or tooling. |
+| [`pr-description`](.agents/skills/pr-description/SKILL.md) | Draft an English Conventional Commit title and PR description from the current branch and the PR template. |
+
+In Claude Code, invoke a skill with `/`, e.g. `/deps-audit` or
+`/pr-description main --run-checks`; in Codex, mention it with `$`, e.g.
+`$deps-audit`. Agents also pick a skill on their own when the task matches its
+description. Edit workflow instructions in `.agents/skills`; the
+`.claude/skills` entries only point to those files.
 
 ## Reporting Bugs
 

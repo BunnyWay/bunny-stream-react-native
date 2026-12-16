@@ -91,7 +91,7 @@ PODS:
     - React-utils
     - ReactNativeDependencies
     - Yoga
-  - React-Core-prebuilt (0.86.2):
+  - React-Core-prebuilt (0.86.3):
     - ReactNativeDependencies
   - React-Core/CoreModulesHeaders (0.86.3):
     - hermes-engine
@@ -1959,7 +1959,7 @@ PODS:
     - React-perflogger (= 0.86.3)
     - React-utils (= 0.86.3)
     - ReactNativeDependencies
-  - ReactNativeDependencies (0.86.2)
+  - ReactNativeDependencies (0.86.3)
   - ReactNativeHost (0.5.21):
     - hermes-engine
     - RCTRequired
@@ -2335,7 +2335,7 @@ SPEC CHECKSUMS:
   React-callinvoker: afa0525ab27f4ffbb4c377f855fe9368edb099bc
   React-Codegen: 4b8b4817cea7a54b83851d4c1f91f79aa73de30a
   React-Core: cf199e1dcc940a9b96d87e05e72e4b9b863a1eb8
-  React-Core-prebuilt: 39eb00d8ba4922167a3a70e2039b102fe42b6fe1
+  React-Core-prebuilt: 125b040461c34b44babc54cb7f0730b2d97de6d2
   React-CoreModules: ad6bb884411a7687d70350fa49535929e66985f9
   React-cxxreact: 018b72ea4d3cd0dd19687df485395484a48e3377
   React-debug: d06757ac6c78b84af0c31e513a83662d6b8d0ac7
@@ -2400,7 +2400,7 @@ SPEC CHECKSUMS:
   ReactAppDependencyProvider: 9c25940b910712db10465708a5b3f062282540a1
   ReactCodegen: 7c7e020b1632f46e59f83664bf69199737bb63ac
   ReactCommon: 6bd9ca59389608bf7828a6351c692fa444681b87
-  ReactNativeDependencies: 2bd6854ade79bf1b60586d1ab7813a389df1b6bf
+  ReactNativeDependencies: 6738e602b46fd24aa453cd58267ec3bb8bf29d27
   ReactNativeHost: 035cd87713a3b8ce508f37d721fc4433011cc200
   ReactTestApp-DevSupport: 0cef618aff8ad089caf1031bf0521341dcc854e5
   ReactTestApp-Resources: 1bd9ff10e4c24f2ad87101a32023721ae923bccf
@@ -2408,6 +2408,6 @@ SPEC CHECKSUMS:
   RNScreens: 39f914a099f9cbe0ec2c33d0dfd01ba56a8ca104
   Yoga: 18b74b3ade30bebc1904004dfaceae1dd02a330a
 
-PODFILE CHECKSUM: 3f2abb1d86fcd1edc03dee0d066ed5eefd765d4e
+PODFILE CHECKSUM: 663fb554089eeba85f5a51981711aa8c62d368ab
 
 COCOAPODS: 1.17.0

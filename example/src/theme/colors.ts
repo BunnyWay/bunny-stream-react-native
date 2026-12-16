@@ -1,24 +1,19 @@
 // Bunny Stream brand colors — mirrored from Android `ui/theme/Color.kt`.
 
 // Primary brand colors
-export const Orange60 = '#FD8D32'; // Primary Orange
-export const Blue60 = '#183D6D'; // Primary Blue
+const Orange60 = '#FD8D32'; // Primary Orange
+const Blue60 = '#183D6D'; // Primary Blue
 
 // Material Design inspired tones
-export const Orange80 = '#FFCAA0'; // Lighter orange
 export const Orange40 = '#CB670D'; // Darker orange
-export const Blue80 = '#7DA6D4'; // Lighter blue
-export const Blue40 = '#25588F'; // Darker blue
+const Blue40 = '#25588F'; // Darker blue
 
 // Basic colors
 export const Black = '#000000';
-export const White = '#FFFFFF';
-export const Clear = 'transparent';
+const White = '#FFFFFF';
 
 // Colors with opacity
-export const Black20 = 'rgba(0, 0, 0, 0.2)';
-export const Black60 = 'rgba(0, 0, 0, 0.6)';
-export const Gray40 = 'rgba(142, 142, 147, 0.4)';
+const Gray40 = 'rgba(142, 142, 147, 0.4)';
 
 // Semantic tokens (mapped from BunnyStreamTheme light scheme)
 export const colors = {
