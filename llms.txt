@@ -117,7 +117,7 @@ Player/broadcaster events arrive as props whose payload is `event.nativeEvent`. 
 Features marked "Android-only" or "iOS-only" in JSDoc are no-ops or stubs on the other platform, not bugs. Notable splits:
 
 - **Resume positions**: Android persists natively via `resumeConfig`; iOS uses the JS `useResumePosition` hook (AsyncStorage).
-- **Quality control** (`setVideoQuality`), **PiP** (`enterPiP`), **chapters/moments/retention events**, **TV** (`useNativeTvPlayer`), **cast** (`onPlayerTypeChange`) — Android only.
+- **Quality control** (`setVideoQuality`), **audio/subtitle track selection** (`onTracksChange`, `getTracks`, `setAudioTrack`, `setSubtitleTrack`), **PiP** (`enterPiP`), **chapters/moments/retention events**, **TV** (`useNativeTvPlayer`), **cast** (`onPlayerTypeChange`) — Android only.
 - **Watermark** — iOS only.
 - **Broadcast `quality` + `startBroadcast`** — iOS only; Android quality is hard-coded 1080p30, `startBroadcast` simulates the built-in button.
 - **Uploads**: iOS TUS supports background transfer + `restoreUploads()`; Android dies with the process → `continueUpload()` after relaunch.
@@ -155,6 +155,7 @@ interface BunnyStreamPlayerProps extends ViewProps {
   onChaptersUpdated / onMomentsUpdated / onRetentionGraphUpdated?: (e) => void;
   onResumePositionAvailable?: (e) => void;  // { position: PlaybackPosition }
   onPlayerTypeChange?: (e) => void;         // { playerType: 'default' | 'cast' } — Chromecast handover
+  onTracksChange?: (e) => void;             // { tracks: PlayerTracks } — audio/subtitle list + selection
 }
 ```
 
@@ -181,7 +182,12 @@ ref.current?.setPlaybackRate(1.5);      // must be > 0
 ref.current?.mute(); ref.current?.unmute();
 ref.current?.enterPiP();                // Android only
 ref.current?.setVideoQuality({ maxHeight: 720 }); // Android only; 'auto' clears
+ref.current?.getTracks();               // Android only; latest PlayerTracks, empty before onTracksChange
+ref.current?.setAudioTrack(track.id);   // Android only; id from tracks.audio
+ref.current?.setSubtitleTrack(track.id); // Android only; id from tracks.subtitles, null = off
 ```
+
+Track selection is for custom controls (`controls={false}`). Subtitle ids are Bunny caption language codes (HLS-embedded subtitles are not listed); the Android SDK picks audio by language, so same-language audio tracks cannot be told apart. iOS: no-op, `onTracksChange` never fires.
 
 ### `useBunnyStreamPlayer` — state hook
 
@@ -197,6 +203,7 @@ const player = useBunnyStreamPlayer(
 //                       isLoading, durationMs, error (PlayerErrorEvent), volume, isMuted,
 //                       playbackRate, videoId, videoSize, liveState, liveError
 // player.progress     → high-frequency ~4×/s: { positionMs, durationMs, progress }
+// player.tracks       → PlayerTracks from onTracksChange (Android only; reset on source change)
 // player.controls     → stable BunnyVodPlayerRef proxy (play, seekTo, ...)
 // player.eventHandlers → <BunnyStreamPlayer {...player.eventHandlers} />
 
@@ -387,6 +394,15 @@ type LiveStateChangeEvent = {
 
 type VideoQualityPreference =
   'auto' | { maxHeight: number } | { maxBitrate: number } | { maxWidth: number; maxHeight: number };
+
+type PlayerMediaTrack = { id: string; label?: string; language?: string };
+type PlayerTracks = {
+  audio: PlayerMediaTrack[];
+  subtitles: PlayerMediaTrack[];
+  selectedAudioId: string | null;
+  selectedSubtitleId: string | null;   // null = subtitles off
+};
+type TracksChangeEvent = { tracks: PlayerTracks };
 ```
 
 ## Common Patterns

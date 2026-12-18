@@ -16,6 +16,17 @@ For earlier releases, see [GitHub Releases](https://github.com/BunnyWay/bunny-st
 
 ### Added
 
+- Android: list and switch audio and subtitle tracks from custom controls
+  (`controls={false}`), for example an Android TV side panel. `onTracksChange`
+  reports the tracks and the active selection; `setAudioTrack`,
+  `setSubtitleTrack` and `getTracks` are available on the player ref, and
+  `useBunnyStreamPlayer` exposes `tracks`. Subtitles are the captions uploaded
+  in Bunny Stream. Not supported on iOS yet: the event never fires and the
+  setters do nothing. TypeScript code that implements `BunnyVodPlayerRef` or
+  mocks `useBunnyStreamPlayer` results (for example in tests) must add the new
+  members.
+- Example app: on Android, the custom controls on the player screen include
+  audio and subtitle pickers.
 - `yarn publish` now releases the library and then builds and uploads the example
   apps to TestFlight and Firebase App Distribution. Use `yarn example:distribute`
   to ship the example apps independently.

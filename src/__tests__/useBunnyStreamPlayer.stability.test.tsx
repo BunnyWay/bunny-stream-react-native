@@ -26,6 +26,12 @@ describe('useBunnyStreamPlayer stable identities', () => {
   it('controls proxies through to the ref', async () => {
     const { result, unmount } = await renderPlayerHook();
     // Attach a fake ref so we can assert the controls call through.
+    const tracks = {
+      audio: [{ id: 'audio-0', language: 'en' }],
+      subtitles: [],
+      selectedAudioId: 'audio-0',
+      selectedSubtitleId: null,
+    };
     const fakeRef = {
       play: jest.fn(),
       pause: jest.fn(),
@@ -38,6 +44,9 @@ describe('useBunnyStreamPlayer stable identities', () => {
       unmute: jest.fn(),
       enterPiP: jest.fn(),
       setVideoQuality: jest.fn(),
+      getTracks: jest.fn(() => tracks),
+      setAudioTrack: jest.fn(),
+      setSubtitleTrack: jest.fn(),
     };
     result.current.ref.current = fakeRef;
     result.current.controls.play();
@@ -51,6 +60,9 @@ describe('useBunnyStreamPlayer stable identities', () => {
     result.current.controls.unmute();
     result.current.controls.enterPiP();
     result.current.controls.setVideoQuality({ maxHeight: 720 });
+    result.current.controls.setAudioTrack('audio-0');
+    result.current.controls.setSubtitleTrack(null);
+    expect(result.current.controls.getTracks()).toBe(tracks);
     expect(fakeRef.play).toHaveBeenCalledTimes(1);
     expect(fakeRef.pause).toHaveBeenCalledTimes(1);
     expect(fakeRef.seekTo).toHaveBeenCalledWith(5000);
@@ -62,6 +74,8 @@ describe('useBunnyStreamPlayer stable identities', () => {
     expect(fakeRef.unmute).toHaveBeenCalledTimes(1);
     expect(fakeRef.enterPiP).toHaveBeenCalledTimes(1);
     expect(fakeRef.setVideoQuality).toHaveBeenCalledWith({ maxHeight: 720 });
+    expect(fakeRef.setAudioTrack).toHaveBeenCalledWith('audio-0');
+    expect(fakeRef.setSubtitleTrack).toHaveBeenCalledWith(null);
     await unmount();
   });
 });

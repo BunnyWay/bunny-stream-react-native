@@ -281,6 +281,16 @@ using namespace facebook::react;
 {
 }
 
+// No-op: the iOS SDK has no public audio/caption track API yet, so iOS never
+// emits `onTracksChange` and these commands are ignored.
+- (void)setAudioTrack:(NSString *)trackId
+{
+}
+
+- (void)setSubtitleTrack:(NSString *)trackId
+{
+}
+
 @end
 
 // Register the component view with the Fabric plugin registry.

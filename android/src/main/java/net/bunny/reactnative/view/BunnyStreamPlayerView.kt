@@ -19,6 +19,7 @@ import android.widget.TextView
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.media3.common.C
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
@@ -43,6 +44,8 @@ import net.bunny.reactnative.commands.PlayerCommand
 import net.bunny.reactnative.events.FabricEventEmitter
 import net.bunny.reactnative.ownership.BunnyPlayerLease
 import net.bunny.reactnative.state.BunnyStreamPlayerProps
+import net.bunny.reactnative.state.EngineTextSelection
+import net.bunny.reactnative.state.PlayerTracks
 import net.bunny.reactnative.state.toJsonString
 import org.json.JSONArray
 import org.json.JSONObject
@@ -154,6 +157,7 @@ class BunnyStreamPlayerView(
       generationToken = generationToken,
       videoIdProvider = { committedProps.videoId },
       onReady = { onPlayerReady() },
+      onTracksUpdated = { emitTracksIfChanged() },
     ).also { it.currentPlayerContext = context }
   }
 
@@ -163,6 +167,8 @@ class BunnyStreamPlayerView(
       is PlayerCommand.Play -> player.play()
       is PlayerCommand.Pause -> player.pause()
       is PlayerCommand.SeekTo -> player.seekTo(cmd.positionMs)
+      is PlayerCommand.SetAudioTrack -> applyAudioTrack(cmd.id)
+      is PlayerCommand.SetSubtitleTrack -> applySubtitleTrack(cmd.id)
     }
   }
 
@@ -348,6 +354,9 @@ class BunnyStreamPlayerView(
             )
           },
         )
+        // The track listener stays on the local engine, so refresh the
+        // list from whichever engine took over.
+        emitTracksIfChanged()
       }
     }
   }
@@ -503,6 +512,7 @@ class BunnyStreamPlayerView(
     playbackGeneration = generationToken.bump()
     controllerShownForGeneration = -1L
     commandQueue.reset()
+    lastTracksJson = null
     lastVideoWidth = 0
     lastVideoHeight = 0
     applyControls(props.controls)
@@ -974,6 +984,100 @@ class BunnyStreamPlayerView(
     engine.trackSelectionParameters = params
   }
 
+  // --- Audio / subtitle tracks (Android-only) ---
+
+  /** JSON of the last `onTracksChange` payload, so unchanged lists are not re-sent. */
+  private var lastTracksJson: String? = null
+
+  /**
+   * Selects an audio track by the id reported in `onTracksChange`. Queued
+   * until `STATE_READY`, like playback commands, because the engine has no
+   * tracks before that.
+   */
+  fun setAudioTrack(id: String) {
+    commandQueue.enqueue(PlayerCommand.SetAudioTrack(id))
+  }
+
+  /**
+   * Selects a subtitle track by the id reported in `onTracksChange`; an empty
+   * [id] turns subtitles off. Queued until `STATE_READY`.
+   */
+  fun setSubtitleTrack(id: String) {
+    commandQueue.enqueue(PlayerCommand.SetSubtitleTrack(id))
+  }
+
+  /**
+   * Goes through the SDK's public `BunnyPlayer.selectAudioTrack` instead of
+   * Media3 overrides, so the SDK's settings menu and the Chromecast receiver
+   * stay in sync with the selection.
+   */
+  private fun applyAudioTrack(id: String) {
+    val bunnyPlayer = DefaultBunnyPlayer.getInstance(context)
+    val track = PlayerTracks.findAudioTrack(bunnyPlayer.getAudioTrackOptions(), id) ?: run {
+      Log.w(TAG, "setAudioTrack: unknown track id $id")
+      return
+    }
+    bunnyPlayer.selectAudioTrack(track)
+    emitTracksIfChanged()
+  }
+
+  /**
+   * Goes through the SDK's public caption API for the same reason as
+   * [applyAudioTrack]. "Off" uses `setSubtitlesEnabled(false)`, like the
+   * native captions toggle, so the SDK keeps the last language.
+   */
+  private fun applySubtitleTrack(id: String) {
+    val bunnyPlayer = DefaultBunnyPlayer.getInstance(context)
+    if (id.isEmpty()) {
+      bunnyPlayer.setSubtitlesEnabled(false)
+    } else {
+      val subtitle = PlayerTracks.findSubtitle(bunnyPlayer.getSubtitles(), id) ?: run {
+        Log.w(TAG, "setSubtitleTrack: unknown track id $id")
+        return
+      }
+      bunnyPlayer.selectSubtitle(subtitle)
+    }
+    emitTracksIfChanged()
+  }
+
+  /**
+   * Emits `onTracksChange` when the audio/subtitle list or selection differs
+   * from the last payload. Called on every Media3 `onTracksChanged`, after a
+   * selection, and on cast handover.
+   */
+  private fun emitTracksIfChanged() {
+    val em = emitter ?: return
+    if (!generationToken.isActive(playbackGeneration)) return
+    val bunnyPlayer = DefaultBunnyPlayer.getInstance(context)
+    val json = try {
+      PlayerTracks.snapshot(
+        audioOptions = bunnyPlayer.getAudioTrackOptions(),
+        subtitles = bunnyPlayer.getSubtitles(),
+        engineText = engineTextSelection(),
+      ).toJsonString()
+    } catch (e: Exception) {
+      Log.w(TAG, "Failed to read tracks: ${e.message}")
+      return
+    }
+    if (json == lastTracksJson) return
+    lastTracksJson = json
+    em.dispatch(net.bunny.reactnative.state.RnEvent("onTracksChange") { mapOf("tracks" to json) })
+  }
+
+  /** The text track the engine actually renders; see [EngineTextSelection]. */
+  private fun engineTextSelection(): EngineTextSelection {
+    val tracks = DefaultBunnyPlayer.getInstance(context).currentPlayer?.currentTracks
+      ?: return EngineTextSelection.Unknown
+    val textGroups = tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
+    if (textGroups.isEmpty()) return EngineTextSelection.Unknown
+    for (group in textGroups) {
+      for (i in 0 until group.length) {
+        if (group.isTrackSelected(i)) return EngineTextSelection.Known(group.getTrackFormat(i).language)
+      }
+    }
+    return EngineTextSelection.Known(null)
+  }
+
   /** Walks the context chain to find the hosting [Activity], or null. */
   private fun findHostActivity(): Activity? {
     var ctx: Context? = context
@@ -1054,6 +1158,7 @@ class BunnyStreamPlayerView(
     cleanedUp = true
     generationToken.bump()
     commandQueue.reset()
+    lastTracksJson = null
     eventListener?.detach()
     player.setProgressListener(null)
     player.autoProgressTextColor = false

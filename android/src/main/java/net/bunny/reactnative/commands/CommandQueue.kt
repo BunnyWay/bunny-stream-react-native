@@ -16,13 +16,20 @@ sealed class PlayerCommand {
 
   /** Seek to [positionMs] (milliseconds, non-negative). */
   data class SeekTo(val positionMs: Long) : PlayerCommand()
+
+  /** Select the audio track with the JS track [id]. */
+  data class SetAudioTrack(val id: String) : PlayerCommand()
+
+  /** Select the subtitle track with the JS track [id]; an empty [id] turns subtitles off. */
+  data class SetSubtitleTrack(val id: String) : PlayerCommand()
 }
 
 /**
  * Command queue with a ready-gate.
  *
  * Semantics:
- * - Before `STATE_READY`, `Play`/`Pause`/`SeekTo` are enqueued and held.
+ * - Before `STATE_READY`, every [PlayerCommand] (playback, seek and track
+ *   selection) is enqueued and held.
  * - When [setReady]`true` is called, the queue is drained in FIFO order.
  * - When [reset] is called (source change or cleanup), the queue is cleared
  *   and the ready flag is dropped, so stale commands from a previous source

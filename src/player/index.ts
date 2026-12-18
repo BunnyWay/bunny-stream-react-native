@@ -14,6 +14,7 @@ export type {
   PlayerBufferingEvent,
   PlayerErrorEvent,
   PlayerErrorCategory,
+  PlayerMediaTrack,
   PlayerPlaybackErrorEvent,
   PlayerPlaybackRateChangeEvent,
   PlayerPlaybackState,
@@ -21,6 +22,7 @@ export type {
   PlayerProgressEvent,
   PlayerReadyEvent,
   PlayerStateChangeEvent,
+  PlayerTracks,
   PlayerType,
   PlayerTypeChangeEvent,
   PlayerVideoSizeChangeEvent,
@@ -29,6 +31,7 @@ export type {
   ResumePositionAvailableEvent,
   RetentionGraphEntry,
   RetentionGraphUpdatedEvent,
+  TracksChangeEvent,
   VideoQualityPreference,
 } from './BunnyStreamPlayer.types';
 export { useBunnyStreamPlayer } from './hooks/useBunnyStreamPlayer';
