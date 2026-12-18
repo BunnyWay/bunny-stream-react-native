@@ -49,6 +49,7 @@ import {
   isBlockedPlaybackError,
   playbackErrorMessage,
 } from '../../utils/playbackErrors';
+import { TrackPicker } from './TrackPicker';
 
 const FALLBACK_SPEEDS = [0.5, 1.0, 1.5, 2.0];
 const SEEK_MS = 10_000;
@@ -395,6 +396,15 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
 
             {/* Speed picker — visible alongside custom controls */}
             {renderSpeedPicker()}
+
+            {/* Audio/subtitle tracks replace the native settings menu (Android only) */}
+            {isAndroid ? (
+              <TrackPicker
+                tracks={player.tracks}
+                onSelectAudio={controls.setAudioTrack}
+                onSelectSubtitle={controls.setSubtitleTrack}
+              />
+            ) : null}
           </View>
         ) : (
           /* Speed picker — shown with native controls too */

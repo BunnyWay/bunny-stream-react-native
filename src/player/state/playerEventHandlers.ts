@@ -1,4 +1,4 @@
-import type { LiveStateChangeEvent } from '../BunnyStreamPlayer.types';
+import type { LiveStateChangeEvent, PlayerTracks } from '../BunnyStreamPlayer.types';
 import type {
   PlayerEventHandlers,
   PlayerProgress,
@@ -58,6 +58,7 @@ export function createPlayerEventHandlers(
   dispatch: Dispatch<PlayerAction>,
   setProgress: Dispatch<SetStateAction<PlayerProgress>>,
   optionsRef: CurrentOptionsRef,
+  setTracks: Dispatch<SetStateAction<PlayerTracks>>,
 ): PlayerEventHandlers {
   return {
     onReady: bindHandler(dispatch, optionsRef, 'onReady', (e) => ({
@@ -113,5 +114,12 @@ export function createPlayerEventHandlers(
       type: 'LIVE_ERROR' as const,
       message: e.message,
     })),
+    onTracksChange: (e) => {
+      const { tracks } = e.nativeEvent;
+      // Kept out of the reducer: READY resets state when the video changes,
+      // and the track list can arrive before READY.
+      setTracks(tracks);
+      optionsRef.current?.onTracksChange?.({ tracks });
+    },
   };
 }

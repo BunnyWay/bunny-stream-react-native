@@ -2,6 +2,7 @@ package net.bunny.reactnative.adapter
 
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import net.bunny.bunnystreamplayer.DefaultBunnyPlayer
 import net.bunny.reactnative.commands.GenerationToken
 import net.bunny.reactnative.events.FabricEventEmitter
@@ -35,6 +36,7 @@ class PlayerEventListener(
   private val generationToken: GenerationToken,
   private val videoIdProvider: () -> String,
   private val onReady: () -> Unit,
+  private val onTracksUpdated: () -> Unit = {},
 ) {
   private var currentPlayer: Player? = null
   private var state: PlaybackState = PlaybackState.Idle
@@ -100,6 +102,11 @@ class PlayerEventListener(
       )
     }
 
+    override fun onTracksChanged(tracks: Tracks) {
+      if (!generationToken.isActive(generation)) return
+      onTracksUpdated()
+    }
+
     override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
       if (!generationToken.isActive(generation)) return
       processEvent(
@@ -140,6 +147,8 @@ class PlayerEventListener(
       listener.onIsPlayingChanged(player.isPlaying)
       // A fast CDN refusal can arrive before the polling loop attaches us.
       listener.onPlayerErrorChanged(player.playerError)
+      // Tracks may already be known when the polling loop attaches us.
+      listener.onTracksChanged(player.currentTracks)
     }
   }
 

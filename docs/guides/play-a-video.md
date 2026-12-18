@@ -78,6 +78,57 @@ effective library ID in that key, as the example does.
 Keep `onProgress` wired when using skip commands so the wrapper knows the current position.
 `setVideoQuality` and imperative `enterPiP` are Android-only. Commands do nothing for live sources.
 
+### Audio and subtitle tracks (Android)
+
+With `controls={false}` the built-in settings menu is gone, so a custom UI (for example an Android
+TV side panel) has to list and switch tracks itself. The hook keeps the current list in
+`player.tracks`, and `controls.setAudioTrack` / `controls.setSubtitleTrack` switch the active
+track:
+
+```tsx
+import { Button, View } from 'react-native';
+import type { UseBunnyStreamPlayerResult } from '@bunny.net/stream-react-native';
+
+export function TrackPanel({ player }: { player: UseBunnyStreamPlayerResult }) {
+  const { audio, subtitles, selectedAudioId, selectedSubtitleId } = player.tracks;
+  return (
+    <View>
+      {audio.map((track) => (
+        <Button
+          key={track.id}
+          title={`${track.label ?? track.language ?? track.id}${track.id === selectedAudioId ? ' ✓' : ''}`}
+          onPress={() => player.controls.setAudioTrack(track.id)}
+        />
+      ))}
+      <Button
+        title={`Subtitles off${selectedSubtitleId === null ? ' ✓' : ''}`}
+        onPress={() => player.controls.setSubtitleTrack(null)}
+      />
+      {subtitles.map((track) => (
+        <Button
+          key={track.id}
+          title={`${track.label ?? track.id}${track.id === selectedSubtitleId ? ' ✓' : ''}`}
+          onPress={() => player.controls.setSubtitleTrack(track.id)}
+        />
+      ))}
+    </View>
+  );
+}
+```
+
+Without the hook, use the `onTracksChange` prop (`{ nativeEvent: { tracks } }`) and the ref methods
+`getTracks`, `setAudioTrack` and `setSubtitleTrack`. The list arrives once the stream is loaded and
+updates after every selection, including picks made in the native settings menu.
+
+- Pass the `id` of a listed track. Unknown ids are ignored; `setSubtitleTrack(null)` turns subtitles
+  off.
+- Subtitles are the captions uploaded to the video in Bunny Stream. Their `id` is the language code.
+  Subtitle tracks embedded in the HLS manifest are not listed.
+- The Android SDK selects audio by language, so two audio tracks in the same language cannot be told
+  apart.
+- iOS does not support this yet: `onTracksChange` never fires, `player.tracks` stays empty, and the
+  setters do nothing.
+
 ## Handling unavailable videos
 
 The VOD `onError` payload and the hook's `state.error` preserve `code`, `message`,

@@ -158,7 +158,7 @@ export function VideoScreen() {
 
 For both VOD and live sources, `source.libraryId` is optional and falls back to the library passed to `initialize()`. Set it on the source to override the initialized library.
 
-Set `controls={false}` to hide the player's built-in controls. See the [player types](src/player/BunnyStreamPlayer.types.ts) for props, events, and commands.
+Set `controls={false}` to hide the player's built-in controls. See the [player types](src/player/BunnyStreamPlayer.types.ts) for props, events, and commands. On Android, custom controls can list and switch audio and subtitle tracks with `onTracksChange`, `setAudioTrack`, and `setSubtitleTrack`; see [audio and subtitle tracks](https://github.com/BunnyWay/bunny-stream-react-native/blob/main/docs/guides/play-a-video.md#audio-and-subtitle-tracks-android).
 
 VOD `onError` includes an optional `category`: `unavailable` for refused content
 (a CDN HTTP 403, a DNS sinkhole, or an Android `/play`/settings response with
