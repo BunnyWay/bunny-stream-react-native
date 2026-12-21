@@ -1,9 +1,10 @@
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 
 import * as React from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { colors } from '../theme/colors';
+import { FocusableOpacity } from './FocusableOpacity';
 
 /**
  * Small outlined action button — the secondary action used in cards, rows and
@@ -25,7 +26,7 @@ export function OutlineButton({
   textStyle?: StyleProp<TextStyle>;
 }) {
   return (
-    <TouchableOpacity
+    <FocusableOpacity
       style={[
         buttonStyles.button,
         danger && buttonStyles.danger,
@@ -36,7 +37,7 @@ export function OutlineButton({
       disabled={disabled}
     >
       <Text style={[buttonStyles.label, textStyle]}>{label}</Text>
-    </TouchableOpacity>
+    </FocusableOpacity>
   );
 }
 

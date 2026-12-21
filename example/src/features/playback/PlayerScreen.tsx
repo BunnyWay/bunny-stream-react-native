@@ -9,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
@@ -29,6 +28,7 @@ import {
   type VideoStatus,
 } from '@bunny.net/stream-react-native';
 
+import { FocusableOpacity } from '../../components/FocusableOpacity';
 import { Header } from '../../components/Header';
 import { ProgressBar } from '../../components/ProgressBar';
 import { PropertiesCard } from '../../components/PropertiesCard';
@@ -219,7 +219,7 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
             {row.map((speed) => {
               const isActive = speed === currentSpeed;
               return (
-                <TouchableOpacity
+                <FocusableOpacity
                   key={speed}
                   style={[styles.speedButton, isActive && styles.speedButtonActive]}
                   onPress={() => handleSpeedChange(speed)}
@@ -227,7 +227,7 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
                   <Text style={[styles.speedButtonText, isActive && styles.speedButtonTextActive]}>
                     {speed}x
                   </Text>
-                </TouchableOpacity>
+                </FocusableOpacity>
               );
             })}
           </View>
@@ -327,14 +327,14 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
                 Video ID: {videoId}
               </Text>
               <Text style={styles.errorHint}>{GEO_BLOCK_HINT}</Text>
-              <TouchableOpacity
+              <FocusableOpacity
                 style={[styles.primaryButton, playerScreenStyles.retryButton]}
                 onPress={() => setPlaybackAttempt((n) => n + 1)}
               >
                 <Text style={[styles.primaryButtonText, playerScreenStyles.retryButtonText]}>
                   Retry
                 </Text>
-              </TouchableOpacity>
+              </FocusableOpacity>
             </View>
           )
         ) : null}
@@ -363,34 +363,34 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
             </Text>
 
             <View style={styles.controlsRow}>
-              <TouchableOpacity
+              <FocusableOpacity
                 style={styles.controlButton}
                 onPress={() => controls.skipBackward(SEEK_MS)}
               >
                 <Text style={styles.controlButtonLabel}>-10s</Text>
-              </TouchableOpacity>
+              </FocusableOpacity>
 
               {state.isPlaying ? (
-                <TouchableOpacity style={styles.controlButtonPrimary} onPress={controls.pause}>
+                <FocusableOpacity style={styles.controlButtonPrimary} onPress={controls.pause}>
                   <PauseIcon />
-                </TouchableOpacity>
+                </FocusableOpacity>
               ) : (
-                <TouchableOpacity style={styles.controlButtonPrimary} onPress={controls.play}>
+                <FocusableOpacity style={styles.controlButtonPrimary} onPress={controls.play}>
                   <PlayIcon />
-                </TouchableOpacity>
+                </FocusableOpacity>
               )}
 
-              <TouchableOpacity
+              <FocusableOpacity
                 style={styles.controlButton}
                 onPress={() => controls.skipForward(SEEK_MS)}
               >
                 <Text style={styles.controlButtonLabel}>+10s</Text>
-              </TouchableOpacity>
+              </FocusableOpacity>
 
               {Platform.OS === 'android' ? (
-                <TouchableOpacity style={styles.controlButton} onPress={controls.enterPiP}>
+                <FocusableOpacity style={styles.controlButton} onPress={controls.enterPiP}>
                   <Text style={styles.controlButtonLabel}>PiP</Text>
-                </TouchableOpacity>
+                </FocusableOpacity>
               ) : null}
             </View>
 

@@ -1,8 +1,9 @@
 import * as React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import bunnyIconWhite from '../assets/bunny_icon_white.png';
 import { styles } from '../theme/styles';
+import { FocusableOpacity } from './FocusableOpacity';
 
 type HeaderProps = {
   title: string;
@@ -14,9 +15,9 @@ export function Header({ title, subtitle, onBack }: HeaderProps) {
   return (
     <View style={styles.header}>
       {onBack ? (
-        <TouchableOpacity onPress={onBack} style={styles.backButton}>
+        <FocusableOpacity onPress={onBack} style={styles.backButton}>
           <Text style={styles.backButtonText}>‹ Back</Text>
-        </TouchableOpacity>
+        </FocusableOpacity>
       ) : (
         <View style={styles.backButton} />
       )}
