@@ -9,6 +9,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
@@ -92,6 +93,11 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
   const [playbackAttempt, setPlaybackAttempt] = React.useState(0);
 
   const isAndroid = Platform.OS === 'android';
+  // On landscape screens (Android TV, tablets) a full-width 16:9 player fills
+  // the screen and pushes the controls off it, so the controls move into a
+  // side panel next to the player instead.
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const isLandscape = windowWidth > windowHeight;
 
   // Debug logs — the source and any player error. Useful for diagnosing
   // platform-specific playback failures (e.g. token auth 403s).
@@ -264,162 +270,172 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
       <View style={playerScreenStyles.header}>
         <Header title="Player" onBack={() => navigation.goBack()} />
       </View>
-      <View style={[styles.playerWrapper, playerScreenStyles.playerViewport]}>
-        {isTransitional ? (
-          <View style={styles.transitionalOverlay}>
-            <ActivityIndicator size="large" color={colors.onPrimary} />
-            <Text style={styles.transitionalText}>
-              {videoStatusLabel(videoMeta?.status as VideoStatus)} — playback starts automatically
-              once encoding finishes.
-            </Text>
-          </View>
-        ) : autoPlay === null ? null : (
-          <BunnyStreamPlayer
-            key={playbackAttempt}
-            ref={player.ref}
-            style={styles.player}
-            source={source}
-            autoPlay={autoPlay}
-            controls={!useCustomControls}
-            resumeConfig={
-              isAndroid && resumeSettings.enabled ? toResumeConfig(resumeSettings) : undefined
-            }
-            onResumePositionAvailable={
-              isAndroid ? (e) => setResumePosition(e.nativeEvent.position) : undefined
-            }
-            onPlayerTypeChange={(e) => setPlayerType(e.nativeEvent.playerType)}
-            {...player.eventHandlers}
-          />
-        )}
-
-        {loading && !isTransitional ? (
-          <View
-            pointerEvents="none"
-            accessibilityLabel="Loading video"
-            style={styles.loadingOverlay}
-          >
-            <ActivityIndicator size="large" color={colors.onPrimary} />
-          </View>
-        ) : null}
-
-        {playerType === 'cast' ? (
-          <View style={playerScreenStyles.castChip}>
-            <Text style={playerScreenStyles.castChipText}>Casting</Text>
-          </View>
-        ) : null}
-
-        {state.error && !isTransitional ? (
-          isBlockedPlaybackError(state.error) ? (
-            // Terminal CDN refusal (geo-blocking, referrer protection, expired
-            // token) — mirrors the iOS SDK's "Video is not available" view:
-            // a retry cannot help, so none is offered. The header's back
-            // arrow remains the way out.
-            <View style={styles.errorOverlay}>
-              <Text style={styles.errorIcon}>⚠</Text>
-              <Text style={styles.errorTitle}>Video is not available</Text>
-              <Text style={styles.errorMessage}>{playbackErrorMessage(state.error)}</Text>
-            </View>
-          ) : (
-            <View style={styles.errorOverlay}>
-              <Text style={styles.errorTitle}>Playback Error</Text>
-              <Text style={styles.errorMessage}>{playbackErrorMessage(state.error)}</Text>
-              <Text style={styles.errorVideoId} numberOfLines={1}>
-                Video ID: {videoId}
+      <View
+        style={isLandscape ? playerScreenStyles.landscapeBody : playerScreenStyles.portraitBody}
+      >
+        <View
+          style={[
+            styles.playerWrapper,
+            playerScreenStyles.playerViewport,
+            isLandscape && playerScreenStyles.landscapePlayer,
+          ]}
+        >
+          {isTransitional ? (
+            <View style={styles.transitionalOverlay}>
+              <ActivityIndicator size="large" color={colors.onPrimary} />
+              <Text style={styles.transitionalText}>
+                {videoStatusLabel(videoMeta?.status as VideoStatus)} — playback starts automatically
+                once encoding finishes.
               </Text>
-              <Text style={styles.errorHint}>{GEO_BLOCK_HINT}</Text>
-              <FocusableOpacity
-                style={[styles.primaryButton, playerScreenStyles.retryButton]}
-                onPress={() => setPlaybackAttempt((n) => n + 1)}
-              >
-                <Text style={[styles.primaryButtonText, playerScreenStyles.retryButtonText]}>
-                  Retry
-                </Text>
-              </FocusableOpacity>
             </View>
-          )
-        ) : null}
-      </View>
+          ) : autoPlay === null ? null : (
+            <BunnyStreamPlayer
+              key={playbackAttempt}
+              ref={player.ref}
+              style={styles.player}
+              source={source}
+              autoPlay={autoPlay}
+              controls={!useCustomControls}
+              resumeConfig={
+                isAndroid && resumeSettings.enabled ? toResumeConfig(resumeSettings) : undefined
+              }
+              onResumePositionAvailable={
+                isAndroid ? (e) => setResumePosition(e.nativeEvent.position) : undefined
+              }
+              onPlayerTypeChange={(e) => setPlayerType(e.nativeEvent.playerType)}
+              {...player.eventHandlers}
+            />
+          )}
 
-      <ScrollView>
-        <Text style={styles.status}>
-          {state.playbackState}
-          {progress.progress > 0 ? ` • progress ${progressPct}` : ''}
-        </Text>
+          {loading && !isTransitional ? (
+            <View
+              pointerEvents="none"
+              accessibilityLabel="Loading video"
+              style={styles.loadingOverlay}
+            >
+              <ActivityIndicator size="large" color={colors.onPrimary} />
+            </View>
+          ) : null}
 
-        {/* Toggle: built-in native controls ↔ custom JS controls */}
-        <ToggleRow
-          label="Custom controls"
-          value={useCustomControls}
-          onValueChange={setUseCustomControls}
-          style={playerScreenStyles.toggleRow}
-        />
+          {playerType === 'cast' ? (
+            <View style={playerScreenStyles.castChip}>
+              <Text style={playerScreenStyles.castChipText}>Casting</Text>
+            </View>
+          ) : null}
 
-        {/* Custom JS controls — only rendered when built-in controls are off */}
-        {useCustomControls ? (
-          <View style={styles.controlsSection}>
-            <ProgressBar progress={seekProgress} style={styles.positionBar} />
-            <Text style={styles.positionText}>
-              {formatTime(progress.positionMs)} / {formatTime(state.durationMs)}
-            </Text>
-
-            <View style={styles.controlsRow}>
-              <FocusableOpacity
-                style={styles.controlButton}
-                onPress={() => controls.skipBackward(SEEK_MS)}
-              >
-                <Text style={styles.controlButtonLabel}>-10s</Text>
-              </FocusableOpacity>
-
-              {state.isPlaying ? (
-                <FocusableOpacity style={styles.controlButtonPrimary} onPress={controls.pause}>
-                  <PauseIcon />
+          {state.error && !isTransitional ? (
+            isBlockedPlaybackError(state.error) ? (
+              // Terminal CDN refusal (geo-blocking, referrer protection, expired
+              // token) — mirrors the iOS SDK's "Video is not available" view:
+              // a retry cannot help, so none is offered. The header's back
+              // arrow remains the way out.
+              <View style={styles.errorOverlay}>
+                <Text style={styles.errorIcon}>⚠</Text>
+                <Text style={styles.errorTitle}>Video is not available</Text>
+                <Text style={styles.errorMessage}>{playbackErrorMessage(state.error)}</Text>
+              </View>
+            ) : (
+              <View style={styles.errorOverlay}>
+                <Text style={styles.errorTitle}>Playback Error</Text>
+                <Text style={styles.errorMessage}>{playbackErrorMessage(state.error)}</Text>
+                <Text style={styles.errorVideoId} numberOfLines={1}>
+                  Video ID: {videoId}
+                </Text>
+                <Text style={styles.errorHint}>{GEO_BLOCK_HINT}</Text>
+                <FocusableOpacity
+                  style={[styles.primaryButton, playerScreenStyles.retryButton]}
+                  onPress={() => setPlaybackAttempt((n) => n + 1)}
+                >
+                  <Text style={[styles.primaryButtonText, playerScreenStyles.retryButtonText]}>
+                    Retry
+                  </Text>
                 </FocusableOpacity>
-              ) : (
-                <FocusableOpacity style={styles.controlButtonPrimary} onPress={controls.play}>
-                  <PlayIcon />
-                </FocusableOpacity>
-              )}
+              </View>
+            )
+          ) : null}
+        </View>
 
-              <FocusableOpacity
-                style={styles.controlButton}
-                onPress={() => controls.skipForward(SEEK_MS)}
-              >
-                <Text style={styles.controlButtonLabel}>+10s</Text>
-              </FocusableOpacity>
+        <ScrollView style={isLandscape && playerScreenStyles.landscapePanel}>
+          <Text style={styles.status}>
+            {state.playbackState}
+            {progress.progress > 0 ? ` • progress ${progressPct}` : ''}
+          </Text>
 
-              {Platform.OS === 'android' ? (
-                <FocusableOpacity style={styles.controlButton} onPress={controls.enterPiP}>
-                  <Text style={styles.controlButtonLabel}>PiP</Text>
+          {/* Toggle: built-in native controls ↔ custom JS controls */}
+          <ToggleRow
+            label="Custom controls"
+            value={useCustomControls}
+            onValueChange={setUseCustomControls}
+            style={playerScreenStyles.toggleRow}
+          />
+
+          {/* Custom JS controls — only rendered when built-in controls are off */}
+          {useCustomControls ? (
+            <View style={styles.controlsSection}>
+              <ProgressBar progress={seekProgress} style={styles.positionBar} />
+              <Text style={styles.positionText}>
+                {formatTime(progress.positionMs)} / {formatTime(state.durationMs)}
+              </Text>
+
+              <View style={styles.controlsRow}>
+                <FocusableOpacity
+                  style={styles.controlButton}
+                  onPress={() => controls.skipBackward(SEEK_MS)}
+                >
+                  <Text style={styles.controlButtonLabel}>-10s</Text>
                 </FocusableOpacity>
+
+                {state.isPlaying ? (
+                  <FocusableOpacity style={styles.controlButtonPrimary} onPress={controls.pause}>
+                    <PauseIcon />
+                  </FocusableOpacity>
+                ) : (
+                  <FocusableOpacity style={styles.controlButtonPrimary} onPress={controls.play}>
+                    <PlayIcon />
+                  </FocusableOpacity>
+                )}
+
+                <FocusableOpacity
+                  style={styles.controlButton}
+                  onPress={() => controls.skipForward(SEEK_MS)}
+                >
+                  <Text style={styles.controlButtonLabel}>+10s</Text>
+                </FocusableOpacity>
+
+                {Platform.OS === 'android' ? (
+                  <FocusableOpacity style={styles.controlButton} onPress={controls.enterPiP}>
+                    <Text style={styles.controlButtonLabel}>PiP</Text>
+                  </FocusableOpacity>
+                ) : null}
+              </View>
+
+              {/* Speed picker — visible alongside custom controls */}
+              {renderSpeedPicker()}
+
+              {/* Audio/subtitle tracks replace the native settings menu (Android only) */}
+              {isAndroid ? (
+                <TrackPicker
+                  tracks={player.tracks}
+                  onSelectAudio={controls.setAudioTrack}
+                  onSelectSubtitle={controls.setSubtitleTrack}
+                />
               ) : null}
             </View>
+          ) : (
+            /* Speed picker — shown with native controls too */
+            <View style={styles.speedSection}>{renderSpeedPicker()}</View>
+          )}
 
-            {/* Speed picker — visible alongside custom controls */}
-            {renderSpeedPicker()}
-
-            {/* Audio/subtitle tracks replace the native settings menu (Android only) */}
-            {isAndroid ? (
-              <TrackPicker
-                tracks={player.tracks}
-                onSelectAudio={controls.setAudioTrack}
-                onSelectSubtitle={controls.setSubtitleTrack}
-              />
-            ) : null}
-          </View>
-        ) : (
-          /* Speed picker — shown with native controls too */
-          <View style={styles.speedSection}>{renderSpeedPicker()}</View>
-        )}
-
-        {/* Video metadata card — like Android demo's VideoPropertiesCard */}
-        {metaLoading ? (
-          <View style={metaStyles.loadingCard}>
-            <ActivityIndicator size="small" color={colors.primary} style={{ padding: 16 }} />
-          </View>
-        ) : metaProperties.length > 0 ? (
-          <PropertiesCard rows={metaProperties} style={metaStyles.card} />
-        ) : null}
-      </ScrollView>
+          {/* Video metadata card — like Android demo's VideoPropertiesCard */}
+          {metaLoading ? (
+            <View style={metaStyles.loadingCard}>
+              <ActivityIndicator size="small" color={colors.primary} style={{ padding: 16 }} />
+            </View>
+          ) : metaProperties.length > 0 ? (
+            <PropertiesCard rows={metaProperties} style={metaStyles.card} />
+          ) : null}
+        </ScrollView>
+      </View>
 
       {/* Resume confirmation — same semantics as the Android demo's
           ResumeDialog: Resume seeks, Start Over / dismiss leaves the saved
@@ -441,6 +457,21 @@ const playerScreenStyles = StyleSheet.create({
     // Keep navigation above the native player's hosted views while loading.
     zIndex: 1,
     flexShrink: 0,
+  },
+  portraitBody: {
+    flex: 1,
+  },
+  landscapeBody: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  landscapePlayer: {
+    width: '62%',
+  },
+  landscapePanel: {
+    flex: 1,
+    alignSelf: 'stretch',
   },
   playerViewport: {
     overflow: 'hidden',
