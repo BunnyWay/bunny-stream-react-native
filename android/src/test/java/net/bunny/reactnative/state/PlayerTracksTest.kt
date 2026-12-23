@@ -37,6 +37,21 @@ class PlayerTracksTest {
   }
 
   @Test
+  fun `generated audio ids never collide with manifest ids`() {
+    val namedLikeFallback = AudioTrackInfo(index = 0, trackId = "audio-1", label = null, languageCode = "en")
+    val alsoNamedLikeFallback = AudioTrackInfo(index = 2, trackId = "audio-1-1", label = null, languageCode = "de")
+    val tracks = listOf(namedLikeFallback, polish, alsoNamedLikeFallback)
+
+    val ids = PlayerTracks.audioIds(tracks)
+    assertEquals(listOf("audio-1", "audio-1-2", "audio-1-1"), ids)
+
+    val options = AudioTrackInfoOptions(tracks)
+    tracks.forEachIndexed { position, track ->
+      assertSame(track, PlayerTracks.findAudioTrack(options, ids[position]))
+    }
+  }
+
+  @Test
   fun `snapshot lists audio and captions with the selected ids`() {
     val snapshot = PlayerTracks.snapshot(
       audioOptions = AudioTrackInfoOptions(listOf(english, polish), selectedOption = polish),

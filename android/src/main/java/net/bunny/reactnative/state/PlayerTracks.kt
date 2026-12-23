@@ -60,8 +60,10 @@ internal data class PlayerTracksSnapshot(
  *
  * Ids:
  * - Audio: the manifest track id when it is present and unique within the
- *   list, otherwise `audio-<position>`. The SDK selects audio by language
- *   only, so two tracks in one language cannot be told apart by the engine
+ *   list, otherwise `audio-<position>`, with a `-<n>` suffix when a manifest
+ *   id already uses that name, so every id in the list is distinct. The SDK
+ *   selects audio by language only, so two tracks in one language cannot be
+ *   told apart by the engine
  *   (the SDK's own settings menu has the same limit).
  * - Subtitles: the caption language code, which is what the SDK selects by.
  *   Captions without a language code are skipped because the SDK treats an
@@ -70,12 +72,15 @@ internal data class PlayerTracksSnapshot(
 internal object PlayerTracks {
 
   fun audioIds(options: List<AudioTrackInfo>): List<String> {
-    val counts = options.mapNotNull { it.trackId?.takeIf(String::isNotBlank) }
-      .groupingBy { it }
-      .eachCount()
-    return options.mapIndexed { position, info ->
-      val trackId = info.trackId?.takeIf(String::isNotBlank)
-      if (trackId != null && counts[trackId] == 1) trackId else "audio-$position"
+    val manifestIds = options.map { it.trackId?.takeIf(String::isNotBlank) }
+    val counts = manifestIds.filterNotNull().groupingBy { it }.eachCount()
+    // Kept manifest ids are reserved first, so a generated id never shadows one.
+    val used = manifestIds.filterNotNull().filter { counts[it] == 1 }.toMutableSet()
+    return manifestIds.mapIndexed { position, trackId ->
+      trackId?.takeIf { counts[it] == 1 }
+        ?: generateSequence(0) { it + 1 }
+          .map { n -> if (n == 0) "audio-$position" else "audio-$position-$n" }
+          .first { used.add(it) }
     }
   }
 
