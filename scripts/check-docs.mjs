@@ -55,16 +55,22 @@ export function isPacked(relative) {
   return packed;
 }
 
+function stripFences(text) {
+  return text.replace(/^\s*```[\s\S]*?^\s*```/gm, '');
+}
+
 function stripCode(text) {
-  return text.replace(/^\s*```[\s\S]*?^\s*```/gm, '').replace(/`[^`\n]*`/g, '');
+  return stripFences(text).replace(/`[^`\n]*`/g, '');
 }
 
 /** GitHub heading anchors, with -1, -2 suffixes for repeated headings, and HTML anchors. */
 export function anchorsOf(text) {
   const anchors = new Set();
   const seen = new Map();
-  const content = stripCode(text);
-  for (const line of content.split('\n')) {
+  // GitHub keeps the text of inline code in heading anchors (only the
+  // backticks go, through the character filter below), so only fenced blocks
+  // are skipped here.
+  for (const line of stripFences(text).split('\n')) {
     const heading = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(line);
     if (!heading) continue;
     const base = heading[1]
@@ -77,7 +83,7 @@ export function anchorsOf(text) {
     seen.set(base, count + 1);
     anchors.add(count === 0 ? base : `${base}-${count}`);
   }
-  for (const [, id] of content.matchAll(/<a\s+(?:id|name)="([^"]+)"/g)) anchors.add(id);
+  for (const [, id] of stripCode(text).matchAll(/<a\s+(?:id|name)="([^"]+)"/g)) anchors.add(id);
   return anchors;
 }
 

@@ -55,7 +55,7 @@
     "typecheck": "tsc",
     "lint": "yarn sdk-version:check && yarn example:version:check && eslint \"**/*.{js,ts,tsx}\"",
     "test": "jest",
-    "docs:check": "node scripts/check-docs.mjs",
+    "docs:check": "node --test scripts/check-docs.test.mjs && node scripts/check-docs.mjs",
     "fallow": "fallow health --report-only",
     "fallow:dead-code": "fallow dead-code",
     "test:release": "node --test scripts/release-changelog.test.mjs scripts/sync-example-version.test.mjs scripts/bump-ios-build-number.test.mjs scripts/publish.test.mjs",
