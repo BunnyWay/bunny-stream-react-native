@@ -2,6 +2,7 @@ import type {
   BunnyVodPlayerRef,
   PlayerErrorEvent,
   PlayerPlaybackState,
+  PlayerTracks,
 } from '../BunnyStreamPlayer.types';
 import type { RefObject } from 'react';
 
@@ -106,6 +107,8 @@ export interface UseBunnyStreamPlayerOptions {
     dvrEnabled?: boolean;
   }) => void;
   onLiveError?: (e: { message: string }) => void;
+  /** Android-only. See `BunnyStreamPlayerProps.onTracksChange`. */
+  onTracksChange?: (e: { tracks: PlayerTracks }) => void;
 }
 
 /**
@@ -140,6 +143,7 @@ export type PlayerEventHandlers = {
     };
   }) => void;
   onLiveError: (event: { nativeEvent: { message: string } }) => void;
+  onTracksChange: (event: { nativeEvent: { tracks: PlayerTracks } }) => void;
 };
 
 export interface UseBunnyStreamPlayerResult {
@@ -149,6 +153,12 @@ export interface UseBunnyStreamPlayerResult {
   state: PlayerState;
   /** High-frequency progress (4×/s). */
   progress: PlayerProgress;
+  /**
+   * Audio/subtitle tracks from `onTracksChange` (Android only). Empty lists
+   * until the first report, on iOS, and for live sources. Reset on source
+   * change.
+   */
+  tracks: PlayerTracks;
   /** Stable imperative API (proxies the ref). Safe to pass to memoised children. */
   controls: BunnyVodPlayerRef;
   /** Spread onto `<BunnyStreamPlayer {...player.eventHandlers} />`. */

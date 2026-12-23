@@ -4,6 +4,7 @@ import type {
   Chapter,
   Moment,
   PlaybackPosition,
+  PlayerTracks,
   PlayerType,
   RetentionGraphEntry,
   PlayerWatermark,
@@ -22,6 +23,7 @@ import BunnyStreamPlayerNativeComponent, {
   Commands as NativeCommands,
   type NativeProps as VodNativeProps,
 } from '../specs/BunnyStreamPlayerNativeComponent';
+import { EMPTY_PLAYER_TRACKS, parsePlayerTracks } from './playerTracks';
 import { resolveLibraryId } from './resolveLibraryId';
 import { sourceIdentityKey } from './sourceIdentity';
 
@@ -111,6 +113,12 @@ export const BunnyStreamPlayer = React.forwardRef<BunnyVodPlayerRef, BunnyStream
     // relative to it without a round-trip to the native side.
     const lastPositionRef = React.useRef(0);
 
+    // Latest `onTracksChange` payload, tagged with the source it belongs to and
+    // cleared on every source change, so `getTracks` never returns another
+    // session's tracks after a remount.
+    const hostKeyRef = React.useRef<string | undefined>(undefined);
+    const tracksRef = React.useRef<{ hostKey: string; tracks: PlayerTracks } | null>(null);
+
     // Guards a VOD-only command: no-op for live sources, then resolves the
     // native view and invokes the Codegen command on it.
     const runVodCommand = (fn: (view: NonNullable<VodView>) => void) => {
@@ -141,6 +149,16 @@ export const BunnyStreamPlayer = React.forwardRef<BunnyVodPlayerRef, BunnyStream
         runVodCommand((view) =>
           NativeCommands.setVideoQuality(view, serializeVideoQuality(quality)),
         ),
+      getTracks: () => {
+        const cached = tracksRef.current;
+        return sourceTypeRef.current === 'vod' && cached && cached.hostKey === hostKeyRef.current
+          ? cached.tracks
+          : EMPTY_PLAYER_TRACKS;
+      },
+      setAudioTrack: (trackId: string) =>
+        runVodCommand((view) => NativeCommands.setAudioTrack(view, trackId)),
+      setSubtitleTrack: (trackId: string | null) =>
+        runVodCommand((view) => NativeCommands.setSubtitleTrack(view, trackId ?? '')),
     }));
 
     // A source identity change remounts the native host so the previous player
@@ -149,6 +167,11 @@ export const BunnyStreamPlayer = React.forwardRef<BunnyVodPlayerRef, BunnyStream
     const hostKey = sourceIdentityKey(
       libraryIdResolution.ok ? { ...source, libraryId: libraryIdResolution.libraryId } : source,
     );
+    // Every source transition starts with no tracks: a host that never reports
+    // (live, or a video without tracks) must not revive an older snapshot when
+    // the source returns to a previous key (A -> live -> A, A -> B -> A).
+    if (hostKeyRef.current !== hostKey) tracksRef.current = null;
+    hostKeyRef.current = hostKey;
 
     // Keep generic ViewProps separate from host-specific props and events.
     const {
@@ -176,6 +199,7 @@ export const BunnyStreamPlayer = React.forwardRef<BunnyVodPlayerRef, BunnyStream
       resumeConfig,
       useNativeTvPlayer,
       onPlayerTypeChange,
+      onTracksChange,
       style,
       ...viewProps
     } = rest;
@@ -213,6 +237,18 @@ export const BunnyStreamPlayer = React.forwardRef<BunnyVodPlayerRef, BunnyStream
           onProgress(event);
         }
       : undefined;
+
+    // Always subscribed, so `getTracks` works without an `onTracksChange` prop.
+    const nativeOnTracksChange: VodNativeProps['onTracksChange'] = (event) => {
+      let tracks: PlayerTracks;
+      try {
+        tracks = parsePlayerTracks(event.nativeEvent.tracks);
+      } catch {
+        return; // ignore malformed payload
+      }
+      tracksRef.current = { hostKey, tracks };
+      onTracksChange?.({ nativeEvent: { tracks } });
+    };
 
     if (source.type === 'live') {
       const nativeOnLiveStateChange: LiveNativeProps['onLiveStateChange'] = onLiveStateChange
@@ -293,6 +329,7 @@ export const BunnyStreamPlayer = React.forwardRef<BunnyVodPlayerRef, BunnyStream
         onPlayerTypeChange={mappedEventProp(onPlayerTypeChange, (e) => ({
           playerType: (e.playerType === 'cast' ? 'cast' : 'default') as PlayerType,
         }))}
+        onTracksChange={nativeOnTracksChange}
         style={style}
         {...viewProps}
       />

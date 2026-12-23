@@ -12,7 +12,7 @@
  * buttons) do NOT re-render on every `onProgress` tick (~4×/s).
  */
 
-import type { BunnyVodPlayerRef } from '../BunnyStreamPlayer.types';
+import type { BunnyVodPlayerRef, PlayerTracks } from '../BunnyStreamPlayer.types';
 import type {
   PlayerEventHandlers,
   PlayerProgress,
@@ -22,6 +22,7 @@ import type {
 
 import * as React from 'react';
 
+import { EMPTY_PLAYER_TRACKS } from '../playerTracks';
 import { createPlayerEventHandlers } from '../state/playerEventHandlers';
 import { playerReducer } from '../state/playerReducer';
 import { DEFAULT_PLAYER_STATE, DEFAULT_PROGRESS } from '../state/playerState';
@@ -55,6 +56,7 @@ export function useBunnyStreamPlayer(
 
   const [state, dispatch] = React.useReducer(playerReducer, DEFAULT_PLAYER_STATE);
   const [progress, setProgress] = React.useState<PlayerProgress>(DEFAULT_PROGRESS);
+  const [tracks, setTracks] = React.useState<PlayerTracks>(EMPTY_PLAYER_TRACKS);
 
   // Reset state + progress when the source identity changes. This clears
   // stale VOD state (videoId, duration, progress, playback state) when
@@ -70,6 +72,7 @@ export function useBunnyStreamPlayer(
       // change (e.g. VOD → live, which doesn't emit onReady).
       dispatch({ type: 'RESET' });
       setProgress(DEFAULT_PROGRESS);
+      setTracks(EMPTY_PLAYER_TRACKS);
     }
   }, [sourceKey]);
 
@@ -93,14 +96,17 @@ export function useBunnyStreamPlayer(
       unmute: () => ref.current?.unmute(),
       enterPiP: () => ref.current?.enterPiP(),
       setVideoQuality: (quality) => ref.current?.setVideoQuality(quality),
+      getTracks: () => ref.current?.getTracks() ?? EMPTY_PLAYER_TRACKS,
+      setAudioTrack: (trackId) => ref.current?.setAudioTrack(trackId),
+      setSubtitleTrack: (trackId) => ref.current?.setSubtitleTrack(trackId),
     }),
     [],
   );
 
   const eventHandlers = React.useMemo<PlayerEventHandlers>(
-    () => createPlayerEventHandlers(dispatch, setProgress, optionsRef),
+    () => createPlayerEventHandlers(dispatch, setProgress, optionsRef, setTracks),
     [],
   );
 
-  return { ref, state, progress, controls, eventHandlers };
+  return { ref, state, progress, tracks, controls, eventHandlers };
 }

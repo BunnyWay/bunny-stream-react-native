@@ -137,6 +137,43 @@ export type PlayerTypeChangeEvent = Readonly<{
   playerType: PlayerType;
 }>;
 
+// --- Audio / subtitle tracks ---
+
+/** One selectable audio or subtitle track of the current VOD playback. */
+export type PlayerMediaTrack = Readonly<{
+  /**
+   * Pass to `setAudioTrack` / `setSubtitleTrack`. Subtitle ids are the
+   * caption language code; audio ids are the manifest track id when it is
+   * unique, otherwise a generated `audio-<position>` id that is unique within
+   * the list. Treat ids as opaque.
+   */
+  id: string;
+  /** Display name from the manifest or the caption upload, when it has one. */
+  label?: string;
+  /** Language code, for example `en`, when known. */
+  language?: string;
+}>;
+
+/**
+ * Audio and subtitle tracks of the current VOD playback and the active
+ * selection. Reported by `onTracksChange` (Android only).
+ *
+ * Subtitles are the captions uploaded to the video in Bunny Stream; subtitle
+ * tracks embedded in the HLS manifest are not listed.
+ */
+export type PlayerTracks = Readonly<{
+  audio: readonly PlayerMediaTrack[];
+  subtitles: readonly PlayerMediaTrack[];
+  /** Id of the playing audio track, or `null` before the player picks one. */
+  selectedAudioId: string | null;
+  /** Id of the shown subtitle track, or `null` when subtitles are off. */
+  selectedSubtitleId: string | null;
+}>;
+
+export type TracksChangeEvent = Readonly<{
+  tracks: PlayerTracks;
+}>;
+
 export type LiveVideoSizeChangeEvent = PlayerVideoSizeChangeEvent;
 
 export type LiveStateChangeEvent = Readonly<{
@@ -245,6 +282,24 @@ export type BunnyVodPlayerRef = {
    * engine and takes effect when playback returns to the device.
    */
   setVideoQuality: (quality: VideoQualityPreference) => void;
+  /**
+   * The latest audio/subtitle tracks reported by `onTracksChange`, or empty
+   * lists before the first report. Android-only — always empty on iOS.
+   */
+  getTracks: () => PlayerTracks;
+  /**
+   * Switch to the audio track with this {@link PlayerMediaTrack.id}.
+   * Android-only; no-op on iOS. The Android SDK selects audio by language,
+   * so tracks that share a language cannot be told apart. Unknown ids are
+   * ignored.
+   */
+  setAudioTrack: (trackId: string) => void;
+  /**
+   * Show the subtitle track with this {@link PlayerMediaTrack.id}, or pass
+   * `null` to turn subtitles off. Android-only; no-op on iOS. Unknown ids are
+   * ignored.
+   */
+  setSubtitleTrack: (trackId: string | null) => void;
 };
 
 /**
@@ -314,4 +369,12 @@ export interface BunnyStreamPlayerProps extends ViewProps {
    * is internal to the SDK).
    */
   onPlayerTypeChange?: (event: NativeEvent<PlayerTypeChangeEvent>) => void;
+  /**
+   * Android-only. Fires when the VOD audio/subtitle track list or selection
+   * changes — once the stream is loaded, after `setAudioTrack` /
+   * `setSubtitleTrack`, after a pick in the native settings menu, and on
+   * cast handover. Use it to build a track picker with `controls={false}`.
+   * iOS never emits this event.
+   */
+  onTracksChange?: (event: NativeEvent<TracksChangeEvent>) => void;
 }

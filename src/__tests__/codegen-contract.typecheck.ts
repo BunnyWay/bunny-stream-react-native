@@ -34,6 +34,7 @@ import type {
   StartUploadOptions,
   TranscribeVideoOptions,
   TranscribeVideoRequestInput,
+  TracksChangeEvent,
   UploadEvent,
   UploadHandle,
   UploadState,
@@ -75,6 +76,7 @@ import type {
   PlayerStateChangeEvent,
   PlayerVideoSizeChangeEvent,
   PlayerVolumeChangeEvent,
+  TracksChangeEvent as NativeTracksChangeEvent,
 } from '../specs/BunnyStreamPlayerNativeComponent';
 import type { Spec as ApiSpec } from '../specs/NativeBunnyStreamApi';
 import type { Spec as PlayerSpec } from '../specs/NativeBunnyStreamPlayer';
@@ -150,6 +152,13 @@ export type PhaseTwoPublicTypesContract = [
   VideoStatistics,
 ];
 export type LegacyPlayerRefContract = Assert<Compatible<BunnyStreamPlayerRef, BunnyVodPlayerRef>>;
+// The track list crosses the bridge as a JSON string and is parsed in JS.
+export type NativeTracksEventContract = Assert<
+  Compatible<NativeTracksChangeEvent, Readonly<{ tracks: string }>>
+>;
+export type TracksEventContract = Assert<
+  Compatible<EventPayload<'onTracksChange'>, TracksChangeEvent>
+>;
 export type ReadyEventContract = Assert<Compatible<EventPayload<'onReady'>, PlayerReadyEvent>>;
 export type StateEventContract = Assert<
   Compatible<EventPayload<'onPlaybackStateChange'>, PlayerStateChangeEvent>

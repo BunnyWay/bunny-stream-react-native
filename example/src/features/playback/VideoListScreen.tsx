@@ -2,7 +2,7 @@ import type { RootStackParamList } from '../../navigation/types';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import * as React from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import {
   BunnyStreamApi,
@@ -14,6 +14,7 @@ import {
 } from '@bunny.net/stream-react-native';
 
 import { BunnyThumbnail } from '../../components/BunnyThumbnail';
+import { FocusableOpacity } from '../../components/FocusableOpacity';
 import { Header } from '../../components/Header';
 import { ListStateView } from '../../components/ListStateView';
 import { OutlineButton } from '../../components/OutlineButton';
@@ -227,7 +228,7 @@ function VideoCard({
   onManage: () => void;
 }) {
   return (
-    <TouchableOpacity style={videoCardStyles.card} onPress={onPress} activeOpacity={0.7}>
+    <FocusableOpacity style={videoCardStyles.card} onPress={onPress} activeOpacity={0.7}>
       <View style={videoCardStyles.thumbnailContainer}>
         {thumbnailUrl ? (
           <BunnyThumbnail url={thumbnailUrl} style={videoCardStyles.thumbnail} resizeMode="cover" />
@@ -262,7 +263,7 @@ function VideoCard({
           <StatusPill label={formatDuration(video.lengthSeconds)} />
         </View>
       </View>
-    </TouchableOpacity>
+    </FocusableOpacity>
   );
 }
 

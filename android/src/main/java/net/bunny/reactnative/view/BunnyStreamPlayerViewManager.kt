@@ -140,6 +140,16 @@ class BunnyStreamPlayerViewManager : SimpleViewManager<BunnyStreamPlayerView>(),
     view.setVideoQuality(quality)
   }
 
+  @ReactMethod
+  override fun setAudioTrack(view: BunnyStreamPlayerView, trackId: String) {
+    view.setAudioTrack(trackId)
+  }
+
+  @ReactMethod
+  override fun setSubtitleTrack(view: BunnyStreamPlayerView, trackId: String) {
+    view.setSubtitleTrack(trackId)
+  }
+
   companion object {
     const val NAME = "BunnyStreamPlayerView"
 
@@ -180,6 +190,9 @@ class BunnyStreamPlayerViewManager : SimpleViewManager<BunnyStreamPlayerView>(),
       // Android-only cast handover event.
       "playerTypeChange" to mapOf("registrationName" to "onPlayerTypeChange"),
       "topPlayerTypeChange" to mapOf("registrationName" to "onPlayerTypeChange"),
+      // Android-only audio/subtitle track list and selection.
+      "tracksChange" to mapOf("registrationName" to "onTracksChange"),
+      "topTracksChange" to mapOf("registrationName" to "onTracksChange"),
     )
   }
 }

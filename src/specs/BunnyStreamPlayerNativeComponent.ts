@@ -103,6 +103,12 @@ export type PlayerTypeChangeEvent = Readonly<{
   playerType: string;
 }>;
 
+// Audio/subtitle track list and selection (Android-only event). `tracks` is
+// a JSON-serialized `PlayerTracks` object; iOS never emits this event.
+export type TracksChangeEvent = Readonly<{
+  tracks: string;
+}>;
+
 export interface NativeProps extends ViewProps {
   videoId: string;
   libraryId?: Double;
@@ -134,6 +140,7 @@ export interface NativeProps extends ViewProps {
   // artifact is on the classpath, otherwise falls back to `playVideo`.
   useNativeTvPlayer?: WithDefault<boolean, false>;
   onPlayerTypeChange?: DirectEventHandler<PlayerTypeChangeEvent> | null;
+  onTracksChange?: DirectEventHandler<TracksChangeEvent> | null;
 }
 
 export interface NativeCommands {
@@ -150,6 +157,12 @@ export interface NativeCommands {
   // Android-only: applies a track-selection constraint on the VOD
   // engine (JSON-serialized VideoQualityPreference). No-op on iOS.
   setVideoQuality: (viewRef: React.ElementRef<HostComponent<NativeProps>>, quality: string) => void;
+  // Android-only: selects an audio track by the `id` reported in
+  // `onTracksChange`. No-op on iOS.
+  setAudioTrack: (viewRef: React.ElementRef<HostComponent<NativeProps>>, trackId: string) => void;
+  // Android-only: selects a subtitle track by `id`; an empty string turns
+  // subtitles off (codegen command arguments cannot be null). No-op on iOS.
+  setSubtitleTrack: (viewRef: React.ElementRef<HostComponent<NativeProps>>, trackId: string) => void;
 }
 
 export const Commands: NativeCommands = codegenNativeCommands<NativeCommands>({
@@ -163,6 +176,8 @@ export const Commands: NativeCommands = codegenNativeCommands<NativeCommands>({
     'unmute',
     'enterPiP',
     'setVideoQuality',
+    'setAudioTrack',
+    'setSubtitleTrack',
   ],
 });
 

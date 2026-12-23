@@ -26,6 +26,16 @@ type VideoManagementScreenProps = NativeStackScreenProps<RootStackParamList, 'Vi
 
 const CODECS: VideoCodec[] = ['h264', 'vp9', 'hevc', 'av1'];
 
+/**
+ * A valid SRT file (base64) with one cue that lasts the whole video and names
+ * the language, so switching subtitle tracks in the player shows a visible
+ * change. ASCII only, because `btoa` encodes Latin-1.
+ */
+const testCaptionBase64 = (languageCode: string) =>
+  btoa(
+    `1\n00:00:00,000 --> 10:00:00,000\nTest captions: ${languageCode.replace(/[^\x20-\x7E]/g, '?')}\n`,
+  );
+
 export function VideoManagementScreen({ navigation, route }: VideoManagementScreenProps) {
   const { videoId, libraryId } = route.params;
 
@@ -36,11 +46,11 @@ export function VideoManagementScreen({ navigation, route }: VideoManagementScre
   );
   const [captionLanguage, setCaptionLanguage] = React.useState('en');
   const [captionLabel, setCaptionLabel] = React.useState('English');
-  // Prefilled with a minimal valid SRT file (base64). The API validates the
-  // decoded file content and rejects invalid caption files with 400.
-  const [captionBase64, setCaptionBase64] = React.useState(
-    'MQowMDowMDowMCwwMDAgLS0+IDAwOjAwOjAyLDAwMApIZWxsbyBjYXB0aW9ucwo=',
-  );
+  // Follows the language code with a generated test file until the user
+  // pastes their own. The API validates the decoded file content and rejects
+  // invalid caption files with 400.
+  const [customCaptionBase64, setCustomCaptionBase64] = React.useState<string | null>(null);
+  const captionBase64 = customCaptionBase64 ?? testCaptionBase64(captionLanguage);
   const [deleteCaptionLang, setDeleteCaptionLang] = React.useState('en');
   // Default to vp9: h264 is the codec every video is already encoded with,
   // so requesting it always fails server-side validation.
@@ -229,7 +239,7 @@ export function VideoManagementScreen({ navigation, route }: VideoManagementScre
           <LabeledInput
             label="Base64 SRT/VTT"
             value={captionBase64}
-            onChangeText={setCaptionBase64}
+            onChangeText={setCustomCaptionBase64}
             multiline
           />
           <ActionButton label="Add caption" onPress={handleAddCaption} />
