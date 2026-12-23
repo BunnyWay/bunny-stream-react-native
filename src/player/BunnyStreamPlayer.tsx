@@ -113,8 +113,9 @@ export const BunnyStreamPlayer = React.forwardRef<BunnyVodPlayerRef, BunnyStream
     // relative to it without a round-trip to the native side.
     const lastPositionRef = React.useRef(0);
 
-    // Latest `onTracksChange` payload, tagged with the source it belongs to so
-    // `getTracks` never returns the previous video's tracks after a remount.
+    // Latest `onTracksChange` payload, tagged with the source it belongs to and
+    // cleared on every source change, so `getTracks` never returns another
+    // session's tracks after a remount.
     const hostKeyRef = React.useRef<string | undefined>(undefined);
     const tracksRef = React.useRef<{ hostKey: string; tracks: PlayerTracks } | null>(null);
 
@@ -166,6 +167,10 @@ export const BunnyStreamPlayer = React.forwardRef<BunnyVodPlayerRef, BunnyStream
     const hostKey = sourceIdentityKey(
       libraryIdResolution.ok ? { ...source, libraryId: libraryIdResolution.libraryId } : source,
     );
+    // Every source transition starts with no tracks: a host that never reports
+    // (live, or a video without tracks) must not revive an older snapshot when
+    // the source returns to a previous key (A -> live -> A, A -> B -> A).
+    if (hostKeyRef.current !== hostKey) tracksRef.current = null;
     hostKeyRef.current = hostKey;
 
     // Keep generic ViewProps separate from host-specific props and events.

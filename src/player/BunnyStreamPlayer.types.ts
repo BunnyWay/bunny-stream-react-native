@@ -143,8 +143,9 @@ export type PlayerTypeChangeEvent = Readonly<{
 export type PlayerMediaTrack = Readonly<{
   /**
    * Pass to `setAudioTrack` / `setSubtitleTrack`. Subtitle ids are the
-   * caption language code; audio ids are the manifest track id, or
-   * `audio-<position>` when the manifest has none.
+   * caption language code; audio ids are the manifest track id when it is
+   * unique, otherwise a generated `audio-<position>` id that is unique within
+   * the list. Treat ids as opaque.
    */
   id: string;
   /** Display name from the manifest or the caption upload, when it has one. */

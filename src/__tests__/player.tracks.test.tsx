@@ -140,6 +140,18 @@ describe('BunnyStreamPlayer tracks', () => {
     expect(ref.current?.getTracks()).toBe(EMPTY_PLAYER_TRACKS);
   });
 
+  it.each<[string, BunnyStreamPlayerProps['source']]>([
+    ['a live source', { type: 'live', streamId: 's', libraryId: 1 }],
+    ['another video that never reports tracks', { type: 'vod', videoId: 'video-2', libraryId: 1 }],
+  ])('does not revive old tracks after %s and back', async (_, other) => {
+    const vod: BunnyStreamPlayerProps['source'] = { type: 'vod', videoId: 'video-1', libraryId: 1 };
+    const { ref, view } = await renderPlayer({ source: vod });
+    await emitTracks(JSON.stringify(TRACKS));
+    await view.rerender(<BunnyStreamPlayer ref={ref} source={other} controls={false} />);
+    await view.rerender(<BunnyStreamPlayer ref={ref} source={vod} controls={false} />);
+    expect(ref.current?.getTracks()).toBe(EMPTY_PLAYER_TRACKS);
+  });
+
   it('sends selections to the native commands, with "" for subtitles off', async () => {
     const { ref } = await renderPlayer();
     ref.current?.setAudioTrack('audio-1');
